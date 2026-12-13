@@ -18,8 +18,6 @@
       --border-soft: #9e907a;
       --accent: #7a1c1c;
       --accent-hover: #5c1313;
-      --gold: #8c6d2e;
-      --success: #245432;
     }
 
     * {
@@ -136,12 +134,12 @@
       color: var(--accent);
     }
 
-    /* Steuerungsleiste (4 Spalten) */
+    /* Steuerungsleiste */
     .controls-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      grid-template-columns: 1fr 1fr;
       gap: 12px;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
       padding: 12px;
       background: var(--paper-dark);
       border: 1px solid var(--border);
@@ -153,7 +151,7 @@
       gap: 6px;
       background: var(--paper);
       border: 1px solid var(--border-soft);
-      padding: 9px 11px;
+      padding: 9px 12px;
     }
 
     .control-group label {
@@ -167,8 +165,8 @@
     }
 
     select, button, .file-btn {
-      font-size: 0.84rem;
-      padding: 7px 10px;
+      font-size: 0.85rem;
+      padding: 7px 12px;
       border: 1px solid var(--border);
       background: var(--paper);
       color: var(--ink);
@@ -180,18 +178,7 @@
       background: var(--paper-dark);
     }
 
-    .btn-group {
-      display: flex;
-      gap: 4px;
-    }
-
-    .btn-group button {
-      flex: 1;
-      padding: 6px 6px;
-      font-size: 0.78rem;
-    }
-
-    .btn-group button.active, button.primary {
+    button.primary {
       background: var(--accent);
       color: #f7f3e8;
       border-color: var(--border);
@@ -206,7 +193,7 @@
       width: 100%;
       accent-color: var(--accent);
       cursor: pointer;
-      margin: 4px 0;
+      margin: 6px 0 2px;
     }
 
     .action-bar {
@@ -215,9 +202,7 @@
       justify-content: space-between;
       align-items: center;
       gap: 10px;
-      margin-bottom: 14px;
-      padding-bottom: 12px;
-      border-bottom: 1px solid var(--border-soft);
+      margin-bottom: 12px;
     }
 
     .action-left, .action-right {
@@ -239,17 +224,12 @@
     }
 
     .hint-banner {
-      font-size: 0.84rem;
+      font-size: 0.85rem;
       color: var(--ink);
       background: var(--paper-dark);
       border: 1px solid var(--border-soft);
       padding: 8px 12px;
       margin-bottom: 14px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 8px;
     }
 
     /* Bild-Bühne */
@@ -258,11 +238,6 @@
       grid-template-columns: 1fr 1fr;
       gap: 16px;
       align-items: start;
-    }
-
-    .stage.single-view {
-      grid-template-columns: minmax(0, 1050px);
-      justify-content: center;
     }
 
     .canvas-card {
@@ -332,21 +307,33 @@
 
     .erdi-bubble {
       position: absolute;
-      top: -18px;
+      top: -22px;
       left: 50%;
       transform: translateX(-50%);
       background: var(--paper);
       color: var(--ink);
       border: 2px solid var(--border);
-      padding: 5px 10px;
-      font-size: 0.76rem;
+      padding: 6px 12px;
+      font-size: 0.78rem;
       font-weight: 700;
       white-space: nowrap;
       box-shadow: 3px 3px 0 var(--border);
+      transition: opacity 0.25s;
     }
 
     #erdi-mascot.corner-chill .erdi-bubble {
-      display: none;
+      top: -34px;
+      left: auto;
+      right: 0;
+      transform: none;
+      font-size: 0.72rem;
+      padding: 4px 8px;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    #erdi-mascot.corner-chill.show-corner-bubble .erdi-bubble {
+      opacity: 1;
     }
 
     @keyframes erdiWobble {
@@ -355,7 +342,7 @@
     }
 
     @media (max-width: 920px) {
-      .stage {
+      .controls-grid, .stage {
         grid-template-columns: 1fr;
       }
     }
@@ -398,29 +385,11 @@
       </div>
 
       <div class="control-group">
-        <label>2. Spielmodus</label>
-        <div class="btn-group" id="mode-buttons">
-          <button data-mode="side" class="active" title="Original und Fälschung nebeneinander">Nebeneinander</button>
-          <button data-mode="live" title="Unterschiede blenden sanft ein und aus">Live-Wandel</button>
-          <button data-mode="blink" title="Wechselt im Takt zwischen Original und Fälschung">Blink-Takt</button>
-        </div>
-      </div>
-
-      <div class="control-group">
-        <label>3. Schwierigkeit (Stufe)</label>
-        <div class="btn-group" id="diff-buttons">
-          <button data-diff="1">Leicht</button>
-          <button data-diff="2" class="active">Mittel</button>
-          <button data-diff="3">Knifflig</button>
-        </div>
-      </div>
-
-      <div class="control-group">
         <label>
-          <span>4. Anzahl Unterschiede</span>
+          <span>2. Anzahl Unterschiede</span>
           <span id="count-val">10</span>
         </label>
-        <input type="range" id="count-slider" min="1" max="12" value="10" />
+        <input type="range" id="count-slider" min="1" max="10" value="10" />
       </div>
     </div>
 
@@ -430,7 +399,6 @@
           Eigenes Foto hochladen
           <input type="file" id="upload-input" accept="image/*" />
         </label>
-        <button id="btn-reshuffle">Neu mischen</button>
       </div>
       <div class="action-right">
         <button id="btn-hint">Tipp geben</button>
@@ -440,14 +408,12 @@
 
     <div class="hint-banner">
       <span id="status-text">Klicke auf die Stellen im Bild, an denen sich etwas verändert hat.</span>
-      <span id="source-badge" style="font-style: italic; color: var(--ink-muted);">Vorbereitetes Klassen-Rätsel</span>
     </div>
 
     <main class="stage" id="stage">
       <div class="canvas-card" id="card-left">
         <div class="canvas-caption">
-          <span id="left-title">ORIGINAL</span>
-          <span>Zum Vergleichen</span>
+          <span>ORIGINAL</span>
         </div>
         <div class="canvas-wrap">
           <canvas id="canvas-orig"></canvas>
@@ -456,8 +422,7 @@
 
       <div class="canvas-card" id="card-right">
         <div class="canvas-caption">
-          <span id="right-title">RÄTSELBILD (Klicke hier auf die Fehler)</span>
-          <span id="mode-indicator">Breitwand-Vergleich</span>
+          <span>RÄTSELBILD (Klicke hier auf die Fehler)</span>
         </div>
         <div class="canvas-wrap">
           <canvas id="canvas-diff"></canvas>
@@ -490,10 +455,7 @@
        ZUSTAND & ELEMENTE
        ========================================================================= */
     const state = {
-      mode: 'side',       // 'side' | 'live' | 'blink'
-      difficulty: 2,      // 1 = Leicht, 2 = Mittel, 3 = Knifflig
-      targetCount: 10,    // 1..12
-      isCustomUpload: false,
+      targetCount: 10,
       origCanvas: document.createElement('canvas'),
       fullDiffCanvas: document.createElement('canvas'),
       allRegions: [],
@@ -513,7 +475,6 @@
     const puzzleSelect = document.getElementById('puzzle-select');
     const countSlider = document.getElementById('count-slider');
     const statusText = document.getElementById('status-text');
-    const sourceBadge = document.getElementById('source-badge');
 
     /* =========================================================================
        INITIALISIERUNG
@@ -530,37 +491,13 @@
         loadStockPuzzle(parseInt(puzzleSelect.value, 10));
       });
 
-      document.getElementById('mode-buttons').addEventListener('click', (e) => {
-        if (!e.target.dataset.mode) return;
-        document.querySelectorAll('#mode-buttons button').forEach(b => b.classList.remove('active'));
-        e.target.classList.add('active');
-        setMode(e.target.dataset.mode);
-      });
-
-      document.getElementById('diff-buttons').addEventListener('click', (e) => {
-        if (!e.target.dataset.diff) return;
-        document.querySelectorAll('#diff-buttons button').forEach(b => b.classList.remove('active'));
-        e.target.classList.add('active');
-        state.difficulty = parseInt(e.target.dataset.diff, 10);
-        applyDifficultyAndCount();
-      });
-
       countSlider.addEventListener('input', () => {
         state.targetCount = parseInt(countSlider.value, 10);
         document.getElementById('count-val').textContent = state.targetCount;
-        applyDifficultyAndCount();
+        applyCount();
       });
 
       document.getElementById('upload-input').addEventListener('change', handleCustomUpload);
-
-      document.getElementById('btn-reshuffle').addEventListener('click', () => {
-        if (state.isCustomUpload) {
-          generateBrowserDifferences();
-        }
-        applyDifficultyAndCount(true);
-        statusText.textContent = 'Rätsel neu gemischt – viel Erfolg beim Suchen!';
-      });
-
       document.getElementById('btn-hint').addEventListener('click', giveHint);
       document.getElementById('btn-solve').addEventListener('click', revealAll);
 
@@ -572,31 +509,6 @@
 
       setupMascotErdi();
       loadStockPuzzle(0);
-    }
-
-    function setMode(mode) {
-      state.mode = mode;
-      const stage = document.getElementById('stage');
-      const cardLeft = document.getElementById('card-left');
-      const rightTitle = document.getElementById('right-title');
-      const modeIndicator = document.getElementById('mode-indicator');
-
-      if (mode === 'side') {
-        stage.classList.remove('single-view');
-        cardLeft.style.display = 'block';
-        rightTitle.textContent = 'RÄTSELBILD (Klicke hier auf die Fehler)';
-        modeIndicator.textContent = 'Breitwand-Vergleich';
-      } else if (mode === 'live') {
-        stage.classList.add('single-view');
-        cardLeft.style.display = 'none';
-        rightTitle.textContent = 'LIVE-WANDEL (Beobachte genau, was sich verändert!)';
-        modeIndicator.textContent = 'Sanftes Ein- und Ausblenden';
-      } else {
-        stage.classList.add('single-view');
-        cardLeft.style.display = 'none';
-        rightTitle.textContent = 'BLINK-TAKT (Was springt ins Auge?)';
-        modeIndicator.textContent = 'Wechselbild-Modus';
-      }
     }
 
     /* =========================================================================
@@ -615,8 +527,6 @@
     async function loadStockPuzzle(index) {
       const entry = PUZZLE_STOCK[index];
       statusText.textContent = `Lade „${entry.title}“ und analysiere Unterschiede …`;
-      state.isCustomUpload = false;
-      sourceBadge.textContent = 'Fotorealistisches Klassen-Rätsel';
 
       try {
         const [imgOrig, imgDiff] = await Promise.all([
@@ -626,10 +536,10 @@
 
         setupCanvasesFromImages(imgOrig, imgDiff);
         detectDifferencesAutomatically();
-        applyDifficultyAndCount();
-        statusText.textContent = `Bereit! Finde ${state.activeRegions.length} Unterschiede in „${entry.title}“.`;
+        applyCount();
+        statusText.textContent = `Finde ${state.activeRegions.length} Unterschiede in „${entry.title}“.`;
       } catch (err) {
-        statusText.textContent = `Hinweis: ${entry.orig} / ${entry.diff} liegen noch nicht im Ordner. Nutze solange „Eigenes Foto hochladen“.`;
+        statusText.textContent = `Hinweis: ${entry.orig} / ${entry.diff} wurden nicht gefunden.`;
       }
     }
 
@@ -654,7 +564,6 @@
       const dataA = state.origCanvas.getContext('2d').getImageData(0, 0, w, h).data;
       const dataB = state.fullDiffCanvas.getContext('2d').getImageData(0, 0, w, h).data;
 
-      // Feineres 8x8-Raster + strikte Nachbarschaft (1 Zelle), damit nahe Fehler getrennt bleiben
       const cell = 8;
       const cols = Math.ceil(w / cell);
       const rows = Math.ceil(h / cell);
@@ -710,7 +619,6 @@
             if (cy < minY) minY = cy;
             if (cy > maxY) maxY = cy;
 
-            // Nur direkt angrenzende Zellen (8er-Nachbarschaft) verbinden
             for (let dy = -1; dy <= 1; dy++) {
               for (let dx = -1; dx <= 1; dx++) {
                 const nx = cx + dx;
@@ -726,7 +634,6 @@
             }
           }
 
-          // Winzige 1-Zellen-Kompressionsartefakte ignorieren
           if (cellCount < 2) continue;
 
           const centerX = ((wx / totalWeight) + 0.5) * cell;
@@ -734,7 +641,6 @@
           const boxW = (maxX - minX + 1) * cell;
           const boxH = (maxY - minY + 1) * cell;
 
-          // Kompakten Kreisradius auf 18..36 px (bezogen auf 1000 px Breite) begrenzen
           const scale = w / 1000;
           const rawRadius = Math.hypot(boxW, boxH) * 0.36;
           const clampedRadius = Math.max(18 * scale, Math.min(36 * scale, rawRadius));
@@ -750,18 +656,23 @@
               h: Math.min(h, boxH + 16)
             },
             prominence: totalWeight,
-            found: false,
-            phase: Math.random() * Math.PI * 2
+            found: false
           });
         }
       }
 
       clusters.sort((a, b) => b.prominence - a.prominence);
-      state.allRegions = clusters.slice(0, 12);
+      state.allRegions = clusters.slice(0, 10);
+      countSlider.max = Math.max(1, state.allRegions.length);
+      if (state.targetCount > state.allRegions.length) {
+        state.targetCount = state.allRegions.length;
+        countSlider.value = state.targetCount;
+        document.getElementById('count-val').textContent = state.targetCount;
+      }
     }
 
     /* =========================================================================
-       FREIER UPLOAD (Motiv-Erkennung für eigene Fotos)
+       FREIER UPLOAD (Eigene Fotos)
        ========================================================================= */
     function handleCustomUpload(e) {
       const file = e.target.files[0];
@@ -770,8 +681,6 @@
       reader.onload = (ev) => {
         const img = new Image();
         img.onload = () => {
-          state.isCustomUpload = true;
-          sourceBadge.textContent = 'Eigenes Foto (Browser-Modus)';
           const maxW = 1280;
           const scale = Math.min(1, maxW / img.width);
           const w = Math.round(img.width * scale);
@@ -783,7 +692,7 @@
           });
           state.origCanvas.getContext('2d').drawImage(img, 0, 0, w, h);
           generateBrowserDifferences();
-          applyDifficultyAndCount();
+          applyCount();
           statusText.textContent = `Eigenes Bild geladen! Finde ${state.activeRegions.length} Unterschiede.`;
         };
         img.src = ev.target.result;
@@ -802,7 +711,7 @@
       const minDist = Math.min(w, h) * 0.13;
       const candidates = [];
       const step = Math.max(24, Math.round(Math.min(w, h) * 0.04));
-      const baseR = Math.round(w * 0.028); // Kompakter Kreisradius
+      const baseR = Math.round(w * 0.028);
 
       for (let y = baseR + 24; y < h - baseR - 24; y += step) {
         for (let x = baseR + 24; x < w - baseR - 24; x += step) {
@@ -847,7 +756,7 @@
       candidates.sort((a, b) => (b.score + (Math.random() - 0.5) * 25) - (a.score + (Math.random() - 0.5) * 25));
 
       for (const cand of candidates) {
-        if (regions.length >= 12) break;
+        if (regions.length >= 10) break;
         if (regions.some(reg => Math.hypot(reg.x - cand.x, reg.y - cand.y) < minDist)) continue;
 
         const r = baseR;
@@ -919,13 +828,18 @@
           x, y, r,
           box: { x: x - r, y: y - r, w: size, h: size },
           prominence: cand.score * r,
-          found: false,
-          phase: Math.random() * Math.PI * 2
+          found: false
         });
       }
 
       regions.sort((a, b) => b.prominence - a.prominence);
       state.allRegions = regions;
+      countSlider.max = Math.max(1, state.allRegions.length);
+      if (state.targetCount > state.allRegions.length) {
+        state.targetCount = state.allRegions.length;
+        countSlider.value = state.targetCount;
+        document.getElementById('count-val').textContent = state.targetCount;
+      }
     }
 
     function rgbToHsl(r, g, b) {
@@ -958,23 +872,11 @@
     }
 
     /* =========================================================================
-       SCHWIERIGKEITSGRAD & ANZAHL ANWENDEN
+       ANZAHL AKTIVIEREN
        ========================================================================= */
-    function applyDifficultyAndCount(shuffle = false) {
-      let pool = [...state.allRegions];
-
-      if (shuffle) {
-        pool.sort(() => Math.random() - 0.5);
-      } else if (state.difficulty === 1) {
-        pool.sort((a, b) => b.prominence - a.prominence);
-      } else if (state.difficulty === 3) {
-        pool.sort((a, b) => a.prominence - b.prominence);
-      } else {
-        pool.sort((a, b) => (a.x + a.y) - (b.x + b.y));
-      }
-
-      const count = Math.min(state.targetCount, pool.length);
-      state.activeRegions = pool.slice(0, count).map(r => ({ ...r, found: false }));
+    function applyCount() {
+      const count = Math.min(state.targetCount, state.allRegions.length);
+      state.activeRegions = state.allRegions.slice(0, count).map(r => ({ ...r, found: false }));
       state.misses = 0;
       state.solvedAll = false;
       state.hintRegion = null;
@@ -983,7 +885,7 @@
     }
 
     /* =========================================================================
-       ZEICHENSCHLEIFE
+       ZEICHENSCHLEIFE (Nebeneinander)
        ========================================================================= */
     function renderLoop(now) {
       const w = canvasOrig.width;
@@ -992,25 +894,11 @@
       if (w > 0 && h > 0) {
         ctxOrig.drawImage(state.origCanvas, 0, 0);
 
-        if (state.mode === 'side') {
-          ctxDiff.drawImage(state.origCanvas, 0, 0);
-          state.activeRegions.forEach(reg => {
-            drawRegionBlend(ctxDiff, reg, 1.0);
-          });
-        } else if (state.mode === 'live') {
-          ctxDiff.drawImage(state.origCanvas, 0, 0);
-          const t = now * 0.0016;
-          state.activeRegions.forEach(reg => {
-            const alpha = reg.found ? 1.0 : (0.5 + 0.5 * Math.sin(t + reg.phase));
-            drawRegionBlend(ctxDiff, reg, alpha);
-          });
-        } else if (state.mode === 'blink') {
-          const showDiff = Math.floor(now / 850) % 2 === 0;
-          ctxDiff.drawImage(state.origCanvas, 0, 0);
-          if (showDiff) {
-            state.activeRegions.forEach(reg => drawRegionBlend(ctxDiff, reg, 1.0));
-          }
-        }
+        ctxDiff.drawImage(state.origCanvas, 0, 0);
+        state.activeRegions.forEach(reg => {
+          const { x, y, w: bw, h: bh } = reg.box;
+          ctxDiff.drawImage(state.fullDiffCanvas, x, y, bw, bh, x, y, bw, bh);
+        });
 
         [ctxOrig, ctxDiff].forEach(ctx => {
           state.activeRegions.forEach((reg, idx) => {
@@ -1026,7 +914,7 @@
             ctx.lineWidth = 3.5;
             ctx.setLineDash([7, 5]);
             ctx.beginPath();
-            ctx.arc(state.hintRegion.x, state.hintRegion.y, regRadius(state.hintRegion) + 8, 0, Math.PI * 2);
+            ctx.arc(state.hintRegion.x, state.hintRegion.y, state.hintRegion.r + 8, 0, Math.PI * 2);
             ctx.stroke();
             ctx.restore();
           }
@@ -1036,21 +924,8 @@
       requestAnimationFrame(renderLoop);
     }
 
-    function drawRegionBlend(ctx, reg, alpha) {
-      if (alpha <= 0.01) return;
-      const { x, y, w, h } = reg.box;
-      ctx.save();
-      ctx.globalAlpha = alpha;
-      ctx.drawImage(state.fullDiffCanvas, x, y, w, h, x, y, w, h);
-      ctx.restore();
-    }
-
-    function regRadius(reg) {
-      return reg.r;
-    }
-
     function drawFoundMarker(ctx, reg, num) {
-      const r = regRadius(reg);
+      const r = reg.r;
       ctx.save();
       ctx.strokeStyle = '#7a1c1c';
       ctx.lineWidth = 3;
@@ -1086,12 +961,12 @@
 
       let hit = null;
       let bestDist = Infinity;
-      const tolerance = canvasDiff.width * 0.012; // Feine Klick-Toleranz für kleine Ziele
+      const tolerance = canvasDiff.width * 0.012;
 
       state.activeRegions.forEach(reg => {
         if (reg.found) return;
         const dist = Math.hypot(reg.x - clickX, reg.y - clickY);
-        if (dist <= regRadius(reg) + tolerance && dist < bestDist) {
+        if (dist <= reg.r + tolerance && dist < bestDist) {
           bestDist = dist;
           hit = reg;
         }
@@ -1149,8 +1024,38 @@
     }
 
     /* =========================================================================
-       MASKOTTCHEN „ERDI“ (Augen geschützt + 5 Nerv-Ferkel-Geräusche)
+       MASKOTTCHEN „ERDI“ – SPRACHE, TIERLAUTE & FURZEREIEN ALLER ART
        ========================================================================= */
+    const ERDI_POPUP_PHRASES = [
+      'Huhu! Ich störe kurz – klick mich weg!',
+      'Pssst! Ich verdecke hier mal kurz die Sicht!',
+      'Oink-oink! Erst mich anklicken, dann weitersuchen!',
+      'Muuuuh! Steh ich etwa im Weg?',
+      'Kikeriki! Na, wie viele Fehler fehlen noch?',
+      'Quaaak! Ich bin der Erdi vom Erlensträsschen!'
+    ];
+
+    const ERDI_CLICK_PHRASES = [
+      'Huch, der war nicht von mir!',
+      'Tschuldigung, der musste raus!',
+      'Upsala, das war die Zugluft!',
+      'Oink oink, ich verdufte!',
+      'Ich wars nicht, das war der Stuhl!',
+      'Pardon, Bohnen zum Mittag gehabt!',
+      'Määäh! Bis gleich!',
+      'Hihi, selba schuld wenn du mich drückst!',
+      'Achtung, Rückenwind im Klassenzimmer!',
+      'Wuff! Ich geh schon in die Ecke!',
+      'Schnarch... oh, ich bin ja wach!',
+      'Gacker gacker, das kitzelt!',
+      'Uiuiui, schnell weg hier!',
+      'Brrrrt! Alles wieder sauber!',
+      '6. Klasse, Augen auf – ich bin weg!',
+      'Quak quak, war nur ein kleiner Pups!'
+    ];
+
+    let cornerBubbleTimeout = null;
+
     function setupMascotErdi() {
       const mascot = document.getElementById('erdi-mascot');
       const erdiImg = document.getElementById('erdi-img');
@@ -1236,10 +1141,21 @@
       };
       cleanImg.src = 'erdi.jpeg';
 
+      // Klick auf Erdi: Zufälliger Furz/Tierlaut + gesprochener frecher Spruch!
       mascot.addEventListener('click', () => {
+        const phrase = ERDI_CLICK_PHRASES[Math.floor(Math.random() * ERDI_CLICK_PHRASES.length)];
+        mascot.querySelector('.erdi-bubble').textContent = phrase;
+
         playErdiRandomSound();
+        setTimeout(() => speakErdi(phrase), 380);
+
         mascot.classList.remove('big-annoying');
-        mascot.classList.add('corner-chill');
+        mascot.classList.add('corner-chill', 'show-corner-bubble');
+
+        clearTimeout(cornerBubbleTimeout);
+        cornerBubbleTimeout = setTimeout(() => {
+          mascot.classList.remove('show-corner-bubble');
+        }, 3600);
       });
 
       setTimeout(() => popUpErdi(), 3500);
@@ -1252,18 +1168,36 @@
 
     function popUpErdi() {
       const mascot = document.getElementById('erdi-mascot');
-      const phrases = [
-        'Huhu! Ich störe kurz – klick mich weg!',
-        'Na, schon alles gefunden? Klick mich an!',
-        'Pssst! Ich verdecke hier mal kurz die Sicht!',
-        'Oink! Erst mich anklicken, dann weitersuchen!'
-      ];
-      mascot.querySelector('.erdi-bubble').textContent =
-        phrases[Math.floor(Math.random() * phrases.length)];
-      mascot.classList.remove('corner-chill');
+      const phrase = ERDI_POPUP_PHRASES[Math.floor(Math.random() * ERDI_POPUP_PHRASES.length)];
+      mascot.querySelector('.erdi-bubble').textContent = phrase;
+      mascot.classList.remove('corner-chill', 'show-corner-bubble');
       mascot.classList.add('big-annoying');
+      speakErdi(phrase);
     }
 
+    /* Browser-Sprachausgabe für Erdi (freche Kobold-Stimme) */
+    function speakErdi(text) {
+      try {
+        if (!('speechSynthesis' in window)) return;
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = 'de-DE';
+        // Leicht variierende freche Tonhöhe und Sprechgeschwindigkeit
+        utter.pitch = 1.25 + Math.random() * 0.45;
+        utter.rate = 1.05 + Math.random() * 0.22;
+        utter.volume = 0.95;
+
+        const voices = window.speechSynthesis.getVoices();
+        const deVoice = voices.find(v => v.lang && v.lang.toLowerCase().startsWith('de'));
+        if (deVoice) utter.voice = deVoice;
+
+        window.speechSynthesis.speak(utter);
+      } catch (e) {}
+    }
+
+    /* =========================================================================
+       9 VERSCHIEDENE FURZEREIEN & TIERLAUTE (Web Audio Synthesizer)
+       ========================================================================= */
     let audioCtx = null;
     let lastSoundIdx = -1;
 
@@ -1278,45 +1212,50 @@
     function playErdiRandomSound() {
       let idx;
       do {
-        idx = Math.floor(Math.random() * 5);
+        idx = Math.floor(Math.random() * 9);
       } while (idx === lastSoundIdx);
       lastSoundIdx = idx;
 
       switch (idx) {
         case 0: playClassicFart(); break;
         case 1: playSqueakyFart(); break;
-        case 2: playPigOink(); break;
-        case 3: playDeepBurp(); break;
-        case 4: playCartoonBoingPfft(); break;
+        case 2: playWetBlubberFart(); break;
+        case 3: playDoubleStaccatoFart(); break;
+        case 4: playPigOink(); break;
+        case 5: playCowMoo(); break;
+        case 6: playFrogCroak(); break;
+        case 7: playDeepBurp(); break;
+        case 8: playCartoonBoingPfft(); break;
       }
     }
 
+    // 1. Klassischer langer Knatter-Furz
     function playClassicFart() {
       try {
         const ctx = getAudioCtx();
         const now = ctx.currentTime;
-        const dur = 0.62;
+        const dur = 0.65;
         const osc = ctx.createOscillator();
         osc.type = 'sawtooth';
         osc.frequency.setValueAtTime(118, now);
-        osc.frequency.exponentialRampToValueAtTime(48, now + dur);
+        osc.frequency.exponentialRampToValueAtTime(46, now + dur);
 
         const lfo = ctx.createOscillator();
         lfo.frequency.setValueAtTime(29, now);
-        lfo.frequency.linearRampToValueAtTime(13, now + dur);
+        lfo.frequency.linearRampToValueAtTime(12, now + dur);
         const lfoGain = ctx.createGain();
-        lfoGain.gain.setValueAtTime(36, now);
+        lfoGain.gain.setValueAtTime(38, now);
         lfo.connect(lfoGain);
         lfoGain.connect(osc.frequency);
 
         const filter = ctx.createBiquadFilter();
         filter.type = 'lowpass';
-        filter.frequency.setValueAtTime(360, now);
+        filter.frequency.setValueAtTime(370, now);
         filter.frequency.exponentialRampToValueAtTime(130, now + dur);
 
         const gain = ctx.createGain();
         gain.gain.setValueAtTime(0.01, now);
-        gain.gain.linearRampToValueAtTime(0.45, now + 0.04);
+        gain.gain.linearRampToValueAtTime(0.48, now + 0.04);
         gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
 
         osc.connect(filter);
@@ -1327,25 +1266,26 @@
       } catch (e) {}
     }
 
+    // 2. Hoher Quietsche-Pups
     function playSqueakyFart() {
       try {
         const ctx = getAudioCtx();
         const now = ctx.currentTime;
-        const dur = 0.34;
+        const dur = 0.36;
         const osc = ctx.createOscillator();
         osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(230, now);
-        osc.frequency.exponentialRampToValueAtTime(520, now + 0.14);
-        osc.frequency.exponentialRampToValueAtTime(190, now + dur);
+        osc.frequency.setValueAtTime(240, now);
+        osc.frequency.exponentialRampToValueAtTime(560, now + 0.15);
+        osc.frequency.exponentialRampToValueAtTime(185, now + dur);
 
         const filter = ctx.createBiquadFilter();
         filter.type = 'bandpass';
-        filter.frequency.setValueAtTime(650, now);
-        filter.Q.setValueAtTime(4.5, now);
+        filter.frequency.setValueAtTime(680, now);
+        filter.Q.setValueAtTime(4.8, now);
 
         const gain = ctx.createGain();
         gain.gain.setValueAtTime(0.01, now);
-        gain.gain.linearRampToValueAtTime(0.38, now + 0.03);
+        gain.gain.linearRampToValueAtTime(0.42, now + 0.03);
         gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
 
         osc.connect(filter);
@@ -1356,32 +1296,118 @@
       } catch (e) {}
     }
 
+    // 3. Nasser Blubber-Furz (mit Rausch-Anteil)
+    function playWetBlubberFart() {
+      try {
+        const ctx = getAudioCtx();
+        const now = ctx.currentTime;
+        const dur = 0.58;
+
+        const osc = ctx.createOscillator();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(95, now);
+        osc.frequency.exponentialRampToValueAtTime(42, now + dur);
+
+        const lfo = ctx.createOscillator();
+        lfo.frequency.setValueAtTime(38, now);
+        lfo.frequency.linearRampToValueAtTime(18, now + dur);
+        const lfoGain = ctx.createGain();
+        lfoGain.gain.setValueAtTime(45, now);
+        lfo.connect(lfoGain);
+        lfoGain.connect(osc.frequency);
+
+        // Rauschen für den feuchten Blubber-Effekt
+        const bufferSize = ctx.sampleRate * dur;
+        const noiseBuffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+        const output = noiseBuffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) output[i] = Math.random() * 2 - 1;
+        const noise = ctx.createBufferSource();
+        noise.buffer = noiseBuffer;
+
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(320, now);
+        filter.Q.setValueAtTime(2.5, now);
+
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(0.01, now);
+        gain.gain.linearRampToValueAtTime(0.46, now + 0.04);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+        osc.connect(filter);
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(ctx.destination);
+
+        osc.start(now); lfo.start(now); noise.start(now);
+        osc.stop(now + dur); lfo.stop(now + dur); noise.stop(now + dur);
+      } catch (e) {}
+    }
+
+    // 4. Doppel-Stakkato-Pups ("Pff-pffft!")
+    function playDoubleStaccatoFart() {
+      try {
+        const ctx = getAudioCtx();
+        const now = ctx.currentTime;
+        [0, 0.22].forEach((offset, i) => {
+          const dur = i === 0 ? 0.16 : 0.34;
+          const osc = ctx.createOscillator();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(i === 0 ? 150 : 125, now + offset);
+          osc.frequency.exponentialRampToValueAtTime(i === 0 ? 90 : 52, now + offset + dur);
+
+          const lfo = ctx.createOscillator();
+          lfo.frequency.setValueAtTime(32, now + offset);
+          const lfoGain = ctx.createGain();
+          lfoGain.gain.setValueAtTime(28, now + offset);
+          lfo.connect(lfoGain);
+          lfoGain.connect(osc.frequency);
+
+          const filter = ctx.createBiquadFilter();
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(420, now + offset);
+
+          const gain = ctx.createGain();
+          gain.gain.setValueAtTime(0.01, now + offset);
+          gain.gain.linearRampToValueAtTime(0.44, now + offset + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + offset + dur);
+
+          osc.connect(filter);
+          filter.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + offset); lfo.start(now + offset);
+          osc.stop(now + offset + dur); lfo.stop(now + offset + dur);
+        });
+      } catch (e) {}
+    }
+
+    // 5. Ferkel-Grunzer ("Oink-Schnaub")
     function playPigOink() {
       try {
         const ctx = getAudioCtx();
         const now = ctx.currentTime;
-        const dur = 0.42;
+        const dur = 0.45;
         const osc = ctx.createOscillator();
         osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(145, now);
-        osc.frequency.linearRampToValueAtTime(240, now + 0.18);
-        osc.frequency.linearRampToValueAtTime(110, now + dur);
+        osc.frequency.setValueAtTime(140, now);
+        osc.frequency.linearRampToValueAtTime(255, now + 0.19);
+        osc.frequency.linearRampToValueAtTime(105, now + dur);
 
         const lfo = ctx.createOscillator();
-        lfo.frequency.setValueAtTime(42, now);
+        lfo.frequency.setValueAtTime(44, now);
         const lfoGain = ctx.createGain();
-        lfoGain.gain.setValueAtTime(22, now);
+        lfoGain.gain.setValueAtTime(24, now);
         lfo.connect(lfoGain);
         lfoGain.connect(osc.frequency);
 
         const filter = ctx.createBiquadFilter();
         filter.type = 'bandpass';
-        filter.frequency.setValueAtTime(520, now);
-        filter.Q.setValueAtTime(3.0, now);
+        filter.frequency.setValueAtTime(540, now);
+        filter.Q.setValueAtTime(3.2, now);
 
         const gain = ctx.createGain();
         gain.gain.setValueAtTime(0.01, now);
-        gain.gain.linearRampToValueAtTime(0.42, now + 0.05);
+        gain.gain.linearRampToValueAtTime(0.45, now + 0.05);
         gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
 
         osc.connect(filter);
@@ -1392,18 +1418,87 @@
       } catch (e) {}
     }
 
+    // 6. Kuh-Muhen ("Muuuuh!")
+    function playCowMoo() {
+      try {
+        const ctx = getAudioCtx();
+        const now = ctx.currentTime;
+        const dur = 0.72;
+        const osc = ctx.createOscillator();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(112, now);
+        osc.frequency.linearRampToValueAtTime(132, now + 0.25);
+        osc.frequency.linearRampToValueAtTime(98, now + dur);
+
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(260, now);
+        filter.frequency.linearRampToValueAtTime(480, now + 0.25);
+        filter.frequency.linearRampToValueAtTime(220, now + dur);
+
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(0.01, now);
+        gain.gain.linearRampToValueAtTime(0.38, now + 0.14);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+        osc.connect(filter);
+        filter.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + dur);
+      } catch (e) {}
+    }
+
+    // 7. Frosch-Quaken ("Quaaak!")
+    function playFrogCroak() {
+      try {
+        const ctx = getAudioCtx();
+        const now = ctx.currentTime;
+        const dur = 0.34;
+        const osc = ctx.createOscillator();
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(160, now);
+        osc.frequency.exponentialRampToValueAtTime(340, now + 0.12);
+        osc.frequency.exponentialRampToValueAtTime(140, now + dur);
+
+        const lfo = ctx.createOscillator();
+        lfo.frequency.setValueAtTime(52, now);
+        const lfoGain = ctx.createGain();
+        lfoGain.gain.setValueAtTime(30, now);
+        lfo.connect(lfoGain);
+        lfoGain.connect(osc.frequency);
+
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(750, now);
+        filter.Q.setValueAtTime(4.0, now);
+
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(0.01, now);
+        gain.gain.linearRampToValueAtTime(0.36, now + 0.04);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+        osc.connect(filter);
+        filter.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now); lfo.start(now);
+        osc.stop(now + dur); lfo.stop(now + dur);
+      } catch (e) {}
+    }
+
+    // 8. Tiefer Brumm-Rülpser
     function playDeepBurp() {
       try {
         const ctx = getAudioCtx();
         const now = ctx.currentTime;
-        const dur = 0.55;
+        const dur = 0.56;
         const osc = ctx.createOscillator();
         osc.type = 'square';
-        osc.frequency.setValueAtTime(88, now);
-        osc.frequency.linearRampToValueAtTime(64, now + dur);
+        osc.frequency.setValueAtTime(86, now);
+        osc.frequency.linearRampToValueAtTime(62, now + dur);
 
         const lfo = ctx.createOscillator();
-        lfo.frequency.setValueAtTime(19, now);
+        lfo.frequency.setValueAtTime(18, now);
         const lfoGain = ctx.createGain();
         lfoGain.gain.setValueAtTime(16, now);
         lfo.connect(lfoGain);
@@ -1415,7 +1510,7 @@
 
         const gain = ctx.createGain();
         gain.gain.setValueAtTime(0.01, now);
-        gain.gain.linearRampToValueAtTime(0.35, now + 0.08);
+        gain.gain.linearRampToValueAtTime(0.38, now + 0.08);
         gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
 
         osc.connect(filter);
@@ -1426,6 +1521,7 @@
       } catch (e) {}
     }
 
+    // 9. Freches Cartoon-Boing-Pffft
     function playCartoonBoingPfft() {
       try {
         const ctx = getAudioCtx();
