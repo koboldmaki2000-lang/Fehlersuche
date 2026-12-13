@@ -882,6 +882,7 @@
       state.hintRegion = null;
       state.startTime = Date.now();
       updateStats();
+      scheduleErdiRound();
     }
 
     /* =========================================================================
@@ -1024,7 +1025,7 @@
     }
 
     /* =========================================================================
-       MASKOTTCHEN „ERDI“ – NUR GERÄUSCHE & SPRECHBLASEN (OHNE SPRACHAUSGABE)
+       MASKOTTCHEN „ERDI“ – NACH 1 MINUTE 2–3 MAL NERVEN, DANACH RUHE
        ========================================================================= */
     const ERDI_POPUP_PHRASES = [
       'Huhu! Ich störe kurz – klick mich weg!',
@@ -1032,8 +1033,7 @@
       'Oink-oink! Erst mich anklicken, dann weitersuchen!',
       'Muuuuh! Steh ich etwa im Weg?',
       'Trööööt! Na, wie viele Fehler fehlen noch?',
-      'Quaaak! Ich bin der Erdi vom Erlensträsschen!',
-      'Ätsch! Schon wieder da!'
+      'Quaaak! Ich bin der Erdi vom Erlensträsschen!'
     ];
 
     const ERDI_CLICK_PHRASES = [
@@ -1050,7 +1050,33 @@
     ];
 
     let cornerBubbleTimeout = null;
-    let encoreTimeout = null;
+    let erdiTimers = [];
+
+    function scheduleErdiRound() {
+      erdiTimers.forEach(t => clearTimeout(t));
+      erdiTimers = [];
+
+      const mascot = document.getElementById('erdi-mascot');
+      if (mascot) {
+        mascot.classList.remove('big-annoying', 'show-corner-bubble');
+        mascot.classList.add('corner-chill');
+      }
+
+      // Nach ca. 1 Minute (60s) insgesamt 2 bis 3 Auftritte mit ~22s Abstand, danach Ruhe
+      const appearances = Math.random() < 0.5 ? 2 : 3;
+      let delay = 60000;
+
+      for (let i = 0; i < appearances; i++) {
+        const t = setTimeout(() => {
+          const m = document.getElementById('erdi-mascot');
+          if (!state.solvedAll && m && m.classList.contains('corner-chill')) {
+            popUpErdi();
+          }
+        }, delay);
+        erdiTimers.push(t);
+        delay += 22000 + Math.round(Math.random() * 5000);
+      }
+    }
 
     function setupMascotErdi() {
       const mascot = document.getElementById('erdi-mascot');
@@ -1139,7 +1165,6 @@
 
       // Klick auf Erdi: Zufälliger Furz/Tröte/Tierlaut + Sprechblase
       mascot.addEventListener('click', () => {
-        const wasBig = mascot.classList.contains('big-annoying');
         const phrase = ERDI_CLICK_PHRASES[Math.floor(Math.random() * ERDI_CLICK_PHRASES.length)];
         mascot.querySelector('.erdi-bubble').textContent = phrase;
 
@@ -1152,30 +1177,12 @@
         cornerBubbleTimeout = setTimeout(() => {
           mascot.classList.remove('show-corner-bubble');
         }, 3200);
-
-        // Freche Zugabe: Wenn er gerade gross war, springt er mit 45% Chance kurz nochmal vor!
-        clearTimeout(encoreTimeout);
-        if (wasBig && Math.random() < 0.45) {
-          encoreTimeout = setTimeout(() => {
-            if (mascot.classList.contains('corner-chill')) {
-              popUpErdi('Zugabe! Hab noch einen vergessen!');
-            }
-          }, 1900);
-        }
       });
-
-      // Schnellerer Rhythmus: erster Auftritt nach 2.5s, danach alle 14s
-      setTimeout(() => popUpErdi(), 2500);
-      setInterval(() => {
-        if (mascot.classList.contains('corner-chill')) {
-          popUpErdi();
-        }
-      }, 14000);
     }
 
-    function popUpErdi(customPhrase = null) {
+    function popUpErdi() {
       const mascot = document.getElementById('erdi-mascot');
-      const phrase = customPhrase || ERDI_POPUP_PHRASES[Math.floor(Math.random() * ERDI_POPUP_PHRASES.length)];
+      const phrase = ERDI_POPUP_PHRASES[Math.floor(Math.random() * ERDI_POPUP_PHRASES.length)];
       mascot.querySelector('.erdi-bubble').textContent = phrase;
       mascot.classList.remove('corner-chill', 'show-corner-bubble');
       mascot.classList.add('big-annoying');
