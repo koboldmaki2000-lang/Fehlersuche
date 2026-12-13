@@ -506,8 +506,8 @@
       isCustomUpload: false,
       origCanvas: document.createElement('canvas'),
       fullDiffCanvas: document.createElement('canvas'),
-      allRegions: [],     // Alle erkannten/erzeugten Unterschiede
-      activeRegions: [],  // Gefilterte Auswahl gemäss targetCount & difficulty
+      allRegions: [],
+      activeRegions: [],
       misses: 0,
       startTime: Date.now(),
       solvedAll: false,
@@ -665,14 +665,12 @@
       state.fullDiffCanvas.getContext('2d').drawImage(imgDiff, 0, 0, w, h);
     }
 
-    /* Vergleicht Original und KI-Fälschung pixelgenau und gruppiert die 10 Unterschiede */
     function detectDifferencesAutomatically() {
       const w = state.origCanvas.width;
       const h = state.origCanvas.height;
       const dataA = state.origCanvas.getContext('2d').getImageData(0, 0, w, h).data;
       const dataB = state.fullDiffCanvas.getContext('2d').getImageData(0, 0, w, h).data;
 
-      // Rasteranalyse (Zellen à 12x12 px) für robuste Clusterbildung
       const cell = 12;
       const cols = Math.ceil(w / cell);
       const rows = Math.ceil(h / cell);
@@ -700,7 +698,6 @@
         }
       }
 
-      // Zusammenhängende Regionen (Connected Components) finden
       const visited = new Uint8Array(cols * rows);
       const clusters = [];
       const threshold = 9.5;
@@ -758,20 +755,19 @@
               w: Math.min(w, boxW + 20),
               h: Math.min(h, boxH + 20)
             },
-            prominence: totalWeight, // Hoch = gross/auffällig, niedrig = klein/versteckt
+            prominence: totalWeight,
             found: false,
             phase: Math.random() * Math.PI * 2
           });
         }
       }
 
-      // Nach Auffälligkeit sortieren (damit Leicht = auffällige Fehler, Knifflig = feine Details)
       clusters.sort((a, b) => b.prominence - a.prominence);
       state.allRegions = clusters.slice(0, 12);
     }
 
     /* =========================================================================
-       FREIER UPLOAD (Falls Kids eigene Fotos ausprobieren möchten)
+       FREIER UPLOAD (Verbesserte Motiv-Erkennung: Nie wieder leere Kreise im Weiss!)
        ========================================================================= */
     function handleCustomUpload(e) {
       const file = e.target.files[0];
@@ -801,53 +797,134 @@
       reader.readAsDataURL(file);
     }
 
-    /* Plausible lokale Änderungen für eigene Fotos (Farbton-Shift & symmetrisches Spiegeln ohne Kunst-Verzerrung) */
     function generateBrowserDifferences() {
       const w = state.origCanvas.width;
       const h = state.origCanvas.height;
+      const oCtx = state.origCanvas.getContext('2d');
       const fCtx = state.fullDiffCanvas.getContext('2d');
       fCtx.drawImage(state.origCanvas, 0, 0);
 
       const regions = [];
-      const minDist = Math.min(w, h) * 0.14;
+      const minDist = Math.min(w, h) * 0.13;
+      const candidates = [];
 
-      for (let attempt = 0; attempt < 250 && regions.length < 12; attempt++) {
-        const r = Math.round(Math.min(w, h) * (0.045 + Math.random() * 0.035));
-        const x = Math.round(r + 30 + Math.random() * (w - 2 * r - 60));
-        const y = Math.round(r + 30 + Math.random() * (h - 2 * r - 60));
+      // 1. Erst alle strukturreichen Motiv-Stellen im Bild einsammeln (leere/weisse Flächen ignorieren!)
+      const step = Math.max(24, Math.round(Math.min(w, h) * 0.04));
+      const baseR = Math.round(Math.min(w, h) * 0.042);
 
-        if (regions.some(reg => Math.hypot(reg.x - x, reg.y - y) < minDist)) continue;
+      for (let y = baseR + 24; y < h - baseR - 24; y += step) {
+        for (let x = baseR + 24; x < w - baseR - 24; x += step) {
+          const data = oCtx.getImageData(x - baseR, y - baseR, baseR * 2, baseR * 2).data;
+          let edgeSum = 0;
+          let satSum = 0;
+          let darkOrColoredPixels = 0;
+          const totalPx = data.length / 4;
 
-        const imgData = fCtx.getImageData(x - r, y - r, r * 2, r * 2);
-        const d = imgData.data;
-        let satSum = 0;
-        let skinPixels = 0;
+          for (let py = 1; py < baseR * 2 - 1; py += 2) {
+            for (let px = 1; px < baseR * 2 - 1; px += 2) {
+              const i = (py * baseR * 2 + px) * 4;
+              const iRight = i + 4;
+              const iDown = i + baseR * 8;
+              const lum = (data[i] + data[i + 1] + data[i + 2]) / 3;
+              const lumR = (data[iRight] + data[iRight + 1] + data[iRight + 2]) / 3;
+              const lumD = (data[iDown] + data[iDown + 1] + data[iDown + 2]) / 3;
+              edgeSum += Math.abs(lum - lumR) + Math.abs(lum - lumD);
 
-        for (let i = 0; i < d.length; i += 4) {
-          const R = d[i], G = d[i + 1], B = d[i + 2];
-          const max = Math.max(R, G, B), min = Math.min(R, G, B);
-          satSum += (max - min);
-          if (R > 95 && G > 40 && B > 20 && R > G && R > B && Math.abs(R - G) > 15) skinPixels++;
+              const max = Math.max(data[i], data[i + 1], data[i + 2]);
+              const min = Math.min(data[i], data[i + 1], data[i + 2]);
+              satSum += (max - min);
+              if (lum < 238) darkOrColoredPixels++;
+            }
+          }
+
+          const sampled = totalPx / 4;
+          const edgeScore = edgeSum / sampled;
+          const satScore = satSum / sampled;
+          const fillRatio = darkOrColoredPixels / sampled;
+
+          // Nur Stellen mit echtem Motiv (Kanten > 14 und mindestens 20% nicht-weisse Pixel)
+          if (edgeScore > 14 && fillRatio > 0.20) {
+            candidates.push({
+              x, y,
+              score: edgeScore * 1.4 + satScore,
+              satScore,
+              edgeScore
+            });
+          }
         }
+      }
 
-        // Hauttöne aussparen, farbige Kleidung/Gegenstände bevorzugen
-        if (skinPixels / (d.length / 4) > 0.25) continue;
+      // Nach Detailreichtum sortieren und etwas mischen
+      candidates.sort((a, b) => (b.score + (Math.random() - 0.5) * 25) - (a.score + (Math.random() - 0.5) * 25));
 
-        const avgSat = satSum / (d.length / 4);
-        const shift = (80 + Math.random() * 140) * (Math.random() < 0.5 ? 1 : -1);
+      for (const cand of candidates) {
+        if (regions.length >= 12) break;
+        if (regions.some(reg => Math.hypot(reg.x - cand.x, reg.y - cand.y) < minDist)) continue;
 
-        for (let py = 0; py < r * 2; py++) {
-          for (let px = 0; px < r * 2; px++) {
-            const dist = Math.hypot(px - r, py - r);
-            if (dist > r) continue;
-            const alpha = Math.pow(1 - dist / r, 1.5);
-            const idx = (py * r * 2 + px) * 4;
-            const [hue, sat, lig] = rgbToHsl(d[idx], d[idx + 1], d[idx + 2]);
-            if (sat > 0.14) {
-              const [nr, ng, nb] = hslToRgb((hue + shift / 360 + 1) % 1, sat, lig);
-              d[idx] = d[idx] * (1 - alpha) + nr * alpha;
-              d[idx + 1] = d[idx + 1] * (1 - alpha) + ng * alpha;
-              d[idx + 2] = d[idx + 2] * (1 - alpha) + nb * alpha;
+        const r = Math.round(baseR * (0.85 + Math.random() * 0.35));
+        const x = cand.x;
+        const y = cand.y;
+        const size = r * 2;
+        const imgData = fCtx.getImageData(x - r, y - r, size, size);
+        const d = imgData.data;
+
+        // Drei saubere, wirklich sichtbare Eingriffe je nach Bildstelle:
+        const modeChoice = cand.satScore > 26
+          ? (Math.random() < 0.65 ? 'hue' : 'mirror')
+          : (Math.random() < 0.55 ? 'mirror' : 'contrast');
+
+        if (modeChoice === 'hue') {
+          // Kräftiger Farbwechsel auf bunten Details (z.B. Kugeln, Kleidung, Augen)
+          const shift = (110 + Math.random() * 140) * (Math.random() < 0.5 ? 1 : -1);
+          for (let py = 0; py < size; py++) {
+            for (let px = 0; px < size; px++) {
+              const dist = Math.hypot(px - r, py - r);
+              if (dist > r) continue;
+              const alpha = Math.pow(1 - dist / r, 1.2);
+              const idx = (py * size + px) * 4;
+              const [hue, sat, lig] = rgbToHsl(d[idx], d[idx + 1], d[idx + 2]);
+              if (sat > 0.12 && lig < 0.92) {
+                const [nr, ng, nb] = hslToRgb((hue + shift / 360 + 1) % 1, Math.min(1, sat * 1.15), lig);
+                d[idx] = d[idx] * (1 - alpha) + nr * alpha;
+                d[idx + 1] = d[idx + 1] * (1 - alpha) + ng * alpha;
+                d[idx + 2] = d[idx + 2] * (1 - alpha) + nb * alpha;
+              }
+            }
+          }
+        } else if (modeChoice === 'mirror') {
+          // Lokale horizontale Spiegelung eines Details (z.B. Zweig, Muster, Schatten)
+          const copy = new Uint8ClampedArray(d);
+          for (let py = 0; py < size; py++) {
+            for (let px = 0; px < size; px++) {
+              const dist = Math.hypot(px - r, py - r);
+              if (dist > r) continue;
+              const alpha = Math.pow(1 - dist / r, 1.3);
+              const mx = size - 1 - px;
+              const idx = (py * size + px) * 4;
+              const mIdx = (py * size + mx) * 4;
+              d[idx] = copy[idx] * (1 - alpha) + copy[mIdx] * alpha;
+              d[idx + 1] = copy[idx + 1] * (1 - alpha) + copy[mIdx + 1] * alpha;
+              d[idx + 2] = copy[idx + 2] * (1 - alpha) + copy[mIdx + 2] * alpha;
+            }
+          }
+        } else {
+          // Deutliche Helligkeits-/Sepia-Verschiebung auf Linien & Strukturen
+          const darken = Math.random() < 0.5 ? 0.62 : 1.35;
+          for (let py = 0; py < size; py++) {
+            for (let px = 0; px < size; px++) {
+              const dist = Math.hypot(px - r, py - r);
+              if (dist > r) continue;
+              const alpha = Math.pow(1 - dist / r, 1.3);
+              const idx = (py * size + px) * 4;
+              const lum = (d[idx] + d[idx + 1] + d[idx + 2]) / 3;
+              if (lum < 238) {
+                const nr = Math.min(255, d[idx] * darken);
+                const ng = Math.min(255, d[idx + 1] * (darken * 0.92));
+                const nb = Math.min(255, d[idx + 2] * (darken * 0.85));
+                d[idx] = d[idx] * (1 - alpha) + nr * alpha;
+                d[idx + 1] = d[idx + 1] * (1 - alpha) + ng * alpha;
+                d[idx + 2] = d[idx + 2] * (1 - alpha) + nb * alpha;
+              }
             }
           }
         }
@@ -855,8 +932,8 @@
         fCtx.putImageData(imgData, x - r, y - r);
         regions.push({
           x, y, r,
-          box: { x: x - r, y: y - r, w: r * 2, h: r * 2 },
-          prominence: avgSat * r,
+          box: { x: x - r, y: y - r, w: size, h: size },
+          prominence: cand.score * r,
           found: false,
           phase: Math.random() * Math.PI * 2
         });
@@ -904,13 +981,10 @@
       if (shuffle) {
         pool.sort(() => Math.random() - 0.5);
       } else if (state.difficulty === 1) {
-        // Leicht: die auffälligsten Änderungen zuerst
         pool.sort((a, b) => b.prominence - a.prominence);
       } else if (state.difficulty === 3) {
-        // Knifflig: die kleinsten/verstecktesten Änderungen zuerst
         pool.sort((a, b) => a.prominence - b.prominence);
       } else {
-        // Mittel: ausgewogene Mischung
         pool.sort((a, b) => (a.x + a.y) - (b.x + b.y));
       }
 
@@ -924,17 +998,15 @@
     }
 
     /* =========================================================================
-       ZEICHENSCHLEIFE (Nebeneinander, Live-Wandel, Blink-Takt & Markierungen)
+       ZEICHENSCHLEIFE
        ========================================================================= */
     function renderLoop(now) {
       const w = canvasOrig.width;
       const h = canvasOrig.height;
 
       if (w > 0 && h > 0) {
-        // Linkes Canvas: immer Original
         ctxOrig.drawImage(state.origCanvas, 0, 0);
 
-        // Rechtes / Haupt-Canvas: je nach Modus
         if (state.mode === 'side') {
           ctxDiff.drawImage(state.origCanvas, 0, 0);
           state.activeRegions.forEach(reg => {
@@ -944,7 +1016,6 @@
           ctxDiff.drawImage(state.origCanvas, 0, 0);
           const t = now * 0.0016;
           state.activeRegions.forEach(reg => {
-            // Gefundene Fehler bleiben dauerhaft sichtbar, unentdeckte pulsieren sanft
             const alpha = reg.found ? 1.0 : (0.5 + 0.5 * Math.sin(t + reg.phase));
             drawRegionBlend(ctxDiff, reg, alpha);
           });
@@ -956,7 +1027,6 @@
           }
         }
 
-        // Gefundene Unterschiede mit klassischem Buchdruck-Kreis markieren
         [ctxOrig, ctxDiff].forEach(ctx => {
           state.activeRegions.forEach((reg, idx) => {
             if (reg.found) {
@@ -1010,7 +1080,6 @@
       ctx.arc(reg.x, reg.y, r + 3, 0, Math.PI * 2);
       ctx.stroke();
 
-      // Nummernschildchen (eckig im Vintage-Stil)
       ctx.fillStyle = '#7a1c1c';
       ctx.fillRect(reg.x + r * 0.55, reg.y - r * 0.85, 22, 18);
       ctx.fillStyle = '#f7f3e8';
@@ -1095,13 +1164,14 @@
     }
 
     /* =========================================================================
-       MASKOTTCHEN „ERDI“ (Weissen Hintergrund freistellen + Furzgeräusch)
+       MASKOTTCHEN „ERDI“
+       1) Flood-Fill Freistellung nur von aussen -> Augen bleiben deckend weiss!
+       2) 5 verschiedene Nerv-Ferkel-Geräusche per Zufall!
        ========================================================================= */
     function setupMascotErdi() {
       const mascot = document.getElementById('erdi-mascot');
       const erdiImg = document.getElementById('erdi-img');
 
-      // Weissen Hintergrund von erdi.jpeg transparent machen
       const cleanImg = new Image();
       cleanImg.crossOrigin = 'anonymous';
       cleanImg.onload = () => {
@@ -1110,31 +1180,89 @@
         c.height = cleanImg.height;
         const ctx = c.getContext('2d');
         ctx.drawImage(cleanImg, 0, 0);
-        const imgData = ctx.getImageData(0, 0, c.width, c.height);
+
+        const w = c.width;
+        const h = c.height;
+        const imgData = ctx.getImageData(0, 0, w, h);
         const d = imgData.data;
 
-        for (let i = 0; i < d.length; i += 4) {
-          const r = d[i], g = d[i + 1], b = d[i + 2];
-          if (r > 236 && g > 236 && b > 236) {
-            d[i + 3] = 0;
-          } else if (r > 218 && g > 218 && b > 218) {
-            const whiteness = (r + g + b) / 3;
-            d[i + 3] = Math.max(0, Math.round((236 - whiteness) * 14));
+        // Flood-Fill nur vom äusseren Rand her -> innere weisse Flächen (Augen!) bleiben unberührt
+        const bgMask = new Uint8Array(w * h);
+        const stack = [];
+
+        const isNearWhite = (idx) => {
+          const p = idx * 4;
+          return d[p] > 232 && d[p + 1] > 232 && d[p + 2] > 232;
+        };
+
+        for (let x = 0; x < w; x++) {
+          if (isNearWhite(x)) { bgMask[x] = 1; stack.push(x); }
+          const bIdx = (h - 1) * w + x;
+          if (isNearWhite(bIdx)) { bgMask[bIdx] = 1; stack.push(bIdx); }
+        }
+        for (let y = 0; y < h; y++) {
+          const lIdx = y * w;
+          if (isNearWhite(lIdx)) { bgMask[lIdx] = 1; stack.push(lIdx); }
+          const rIdx = y * w + (w - 1);
+          if (isNearWhite(rIdx)) { bgMask[rIdx] = 1; stack.push(rIdx); }
+        }
+
+        while (stack.length > 0) {
+          const idx = stack.pop();
+          const x = idx % w;
+          const y = (idx - x) / w;
+
+          if (x > 0) {
+            const n = idx - 1;
+            if (!bgMask[n] && isNearWhite(n)) { bgMask[n] = 1; stack.push(n); }
+          }
+          if (x < w - 1) {
+            const n = idx + 1;
+            if (!bgMask[n] && isNearWhite(n)) { bgMask[n] = 1; stack.push(n); }
+          }
+          if (y > 0) {
+            const n = idx - w;
+            if (!bgMask[n] && isNearWhite(n)) { bgMask[n] = 1; stack.push(n); }
+          }
+          if (y < h - 1) {
+            const n = idx + w;
+            if (!bgMask[n] && isNearWhite(n)) { bgMask[n] = 1; stack.push(n); }
           }
         }
+
+        // Nur erkannten Aussen-Hintergrund transparent setzen (inkl. weichem 1px-Rand)
+        for (let y = 0; y < h; y++) {
+          for (let x = 0; x < w; x++) {
+            const idx = y * w + x;
+            const p = idx * 4;
+            if (bgMask[idx] === 1) {
+              d[p + 3] = 0;
+            } else {
+              // Sanftes Anti-Aliasing am Aussenrand
+              let adjBg = 0;
+              if (x > 0 && bgMask[idx - 1]) adjBg++;
+              if (x < w - 1 && bgMask[idx + 1]) adjBg++;
+              if (y > 0 && bgMask[idx - w]) adjBg++;
+              if (y < h - 1 && bgMask[idx + w]) adjBg++;
+              if (adjBg > 0 && d[p] > 205 && d[p + 1] > 205 && d[p + 2] > 205) {
+                d[p + 3] = Math.round(255 * (1 - adjBg * 0.22));
+              }
+            }
+          }
+        }
+
         ctx.putImageData(imgData, 0, 0);
         erdiImg.src = c.toDataURL('image/png');
       };
       cleanImg.src = 'erdi.jpeg';
 
-      // Klick: Erdi verzieht sich in die Ecke & macht ein Furzgeräusch!
+      // Klick: Erdi verzieht sich in die Ecke & spielt eines von 5 Nerv-Ferkel-Geräuschen!
       mascot.addEventListener('click', () => {
-        playFartSound();
+        playErdiRandomSound();
         mascot.classList.remove('big-annoying');
         mascot.classList.add('corner-chill');
       });
 
-      // Taucht kurz nach dem Start und dann immer wieder mal störend in der Mitte auf
       setTimeout(() => popUpErdi(), 3500);
       setInterval(() => {
         if (mascot.classList.contains('corner-chill')) {
@@ -1148,7 +1276,8 @@
       const phrases = [
         'Huhu! Ich störe kurz – klick mich weg!',
         'Na, schon alles gefunden? Klick mich an!',
-        'Pssst! Ich verdecke hier mal kurz die Sicht!'
+        'Pssst! Ich verdecke hier mal kurz die Sicht!',
+        'Oink! Erst mich anklicken, dann weitersuchen!'
       ];
       mascot.querySelector('.erdi-bubble').textContent =
         phrases[Math.floor(Math.random() * phrases.length)];
@@ -1156,8 +1285,12 @@
       mascot.classList.add('big-annoying');
     }
 
-    /* Web-Audio-Synthesizer für das Furzgeräusch & Spieltöne (ohne externe MP3s) */
+    /* =========================================================================
+       5 VERSCHIEDENE GERÄUSCHE FÜR ERDI (Web Audio Synthesizer)
+       ========================================================================= */
     let audioCtx = null;
+    let lastSoundIdx = -1;
+
     function getAudioCtx() {
       if (!audioCtx) {
         audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -1166,48 +1299,189 @@
       return audioCtx;
     }
 
-    function playFartSound() {
+    function playErdiRandomSound() {
+      let idx;
+      do {
+        idx = Math.floor(Math.random() * 5);
+      } while (idx === lastSoundIdx);
+      lastSoundIdx = idx;
+
+      switch (idx) {
+        case 0: playClassicFart(); break;
+        case 1: playSqueakyFart(); break;
+        case 2: playPigOink(); break;
+        case 3: playDeepBurp(); break;
+        case 4: playCartoonBoingPfft(); break;
+      }
+    }
+
+    // 1. Klassischer langer Knatter-Furz
+    function playClassicFart() {
       try {
         const ctx = getAudioCtx();
         const now = ctx.currentTime;
-        const duration = 0.58;
-
-        // Tiefer brummender Grundton (Sawtooth)
+        const dur = 0.62;
         const osc = ctx.createOscillator();
         osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(115, now);
-        osc.frequency.exponentialRampToValueAtTime(52, now + duration);
+        osc.frequency.setValueAtTime(118, now);
+        osc.frequency.exponentialRampToValueAtTime(48, now + dur);
 
-        // Flatter-Modulation (LFO) für den typischen Knatter-Effekt
         const lfo = ctx.createOscillator();
-        lfo.type = 'sine';
-        lfo.frequency.setValueAtTime(28, now);
-        lfo.frequency.linearRampToValueAtTime(14, now + duration);
-
+        lfo.frequency.setValueAtTime(29, now);
+        lfo.frequency.linearRampToValueAtTime(13, now + dur);
         const lfoGain = ctx.createGain();
-        lfoGain.gain.setValueAtTime(34, now);
+        lfoGain.gain.setValueAtTime(36, now);
         lfo.connect(lfoGain);
         lfoGain.connect(osc.frequency);
 
-        // Bandpass-Filter für warmen, realistischen Klang
         const filter = ctx.createBiquadFilter();
         filter.type = 'lowpass';
         filter.frequency.setValueAtTime(360, now);
-        filter.frequency.exponentialRampToValueAtTime(140, now + duration);
+        filter.frequency.exponentialRampToValueAtTime(130, now + dur);
 
-        const masterGain = ctx.createGain();
-        masterGain.gain.setValueAtTime(0.01, now);
-        masterGain.gain.linearRampToValueAtTime(0.45, now + 0.04);
-        masterGain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(0.01, now);
+        gain.gain.linearRampToValueAtTime(0.45, now + 0.04);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
 
         osc.connect(filter);
-        filter.connect(masterGain);
-        masterGain.connect(ctx.destination);
+        filter.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now); lfo.start(now);
+        osc.stop(now + dur); lfo.stop(now + dur);
+      } catch (e) {}
+    }
 
+    // 2. Hoher, kurzer Quietsche-Pups
+    function playSqueakyFart() {
+      try {
+        const ctx = getAudioCtx();
+        const now = ctx.currentTime;
+        const dur = 0.34;
+        const osc = ctx.createOscillator();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(230, now);
+        osc.frequency.exponentialRampToValueAtTime(520, now + 0.14);
+        osc.frequency.exponentialRampToValueAtTime(190, now + dur);
+
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(650, now);
+        filter.Q.setValueAtTime(4.5, now);
+
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(0.01, now);
+        gain.gain.linearRampToValueAtTime(0.38, now + 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+        osc.connect(filter);
+        filter.connect(gain);
+        gain.connect(ctx.destination);
         osc.start(now);
-        lfo.start(now);
-        osc.stop(now + duration);
-        lfo.stop(now + duration);
+        osc.stop(now + dur);
+      } catch (e) {}
+    }
+
+    // 3. Ferkel-Grunzer ("Oink-Schnaub")
+    function playPigOink() {
+      try {
+        const ctx = getAudioCtx();
+        const now = ctx.currentTime;
+        const dur = 0.42;
+        const osc = ctx.createOscillator();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(145, now);
+        osc.frequency.linearRampToValueAtTime(240, now + 0.18);
+        osc.frequency.linearRampToValueAtTime(110, now + dur);
+
+        const lfo = ctx.createOscillator();
+        lfo.frequency.setValueAtTime(42, now);
+        const lfoGain = ctx.createGain();
+        lfoGain.gain.setValueAtTime(22, now);
+        lfo.connect(lfoGain);
+        lfoGain.connect(osc.frequency);
+
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(520, now);
+        filter.Q.setValueAtTime(3.0, now);
+
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(0.01, now);
+        gain.gain.linearRampToValueAtTime(0.42, now + 0.05);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+        osc.connect(filter);
+        filter.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now); lfo.start(now);
+        osc.stop(now + dur); lfo.stop(now + dur);
+      } catch (e) {}
+    }
+
+    // 4. Tiefer Brumm-Rülpser
+    function playDeepBurp() {
+      try {
+        const ctx = getAudioCtx();
+        const now = ctx.currentTime;
+        const dur = 0.55;
+        const osc = ctx.createOscillator();
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(88, now);
+        osc.frequency.linearRampToValueAtTime(64, now + dur);
+
+        const lfo = ctx.createOscillator();
+        lfo.frequency.setValueAtTime(19, now);
+        const lfoGain = ctx.createGain();
+        lfoGain.gain.setValueAtTime(16, now);
+        lfo.connect(lfoGain);
+        lfoGain.connect(osc.frequency);
+
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(280, now);
+
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(0.01, now);
+        gain.gain.linearRampToValueAtTime(0.35, now + 0.08);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+        osc.connect(filter);
+        filter.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now); lfo.start(now);
+        osc.stop(now + dur); lfo.stop(now + dur);
+      } catch (e) {}
+    }
+
+    // 5. Freches "Pffft-Boing"
+    function playCartoonBoingPfft() {
+      try {
+        const ctx = getAudioCtx();
+        const now = ctx.currentTime;
+        const dur = 0.48;
+        const osc = ctx.createOscillator();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(150, now);
+        osc.frequency.exponentialRampToValueAtTime(420, now + 0.22);
+        osc.frequency.exponentialRampToValueAtTime(95, now + dur);
+
+        const lfo = ctx.createOscillator();
+        lfo.frequency.setValueAtTime(24, now);
+        const lfoGain = ctx.createGain();
+        lfoGain.gain.setValueAtTime(30, now);
+        lfo.connect(lfoGain);
+        lfoGain.connect(osc.frequency);
+
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(0.01, now);
+        gain.gain.linearRampToValueAtTime(0.45, now + 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now); lfo.start(now);
+        osc.stop(now + dur); lfo.stop(now + dur);
       } catch (e) {}
     }
 
