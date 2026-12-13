@@ -136,10 +136,10 @@
       color: var(--accent);
     }
 
-    /* Steuerungsleiste */
+    /* Steuerungsleiste (4 Spalten) */
     .controls-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
       gap: 12px;
       margin-bottom: 16px;
       padding: 12px;
@@ -422,14 +422,6 @@
         </label>
         <input type="range" id="count-slider" min="1" max="12" value="10" />
       </div>
-
-      <div class="control-group">
-        <label>
-          <span>5. Suchkreis-Grösse</span>
-          <span id="radius-val">Mittel</span>
-        </label>
-        <input type="range" id="radius-slider" min="22" max="68" value="40" />
-      </div>
     </div>
 
     <div class="action-bar">
@@ -483,7 +475,6 @@
   <script>
     /* =========================================================================
        VORBEREITETER BILDER-STOCK (7 fertige Bildpaare)
-       Du kannst hier jederzeit weitere Paare (08, 09, 10 ...) ergänzen!
        ========================================================================= */
     const PUZZLE_STOCK = [
       { id: '01', title: '1. Klassenraum & Fenstersterne', orig: '01_orig.jpg', diff: '01_diff.jpg' },
@@ -502,7 +493,6 @@
       mode: 'side',       // 'side' | 'live' | 'blink'
       difficulty: 2,      // 1 = Leicht, 2 = Mittel, 3 = Knifflig
       targetCount: 10,    // 1..12
-      hitRadius: 40,      // Pixel-Radius (auf Normbreite 1000px bezogen)
       isCustomUpload: false,
       origCanvas: document.createElement('canvas'),
       fullDiffCanvas: document.createElement('canvas'),
@@ -522,7 +512,6 @@
 
     const puzzleSelect = document.getElementById('puzzle-select');
     const countSlider = document.getElementById('count-slider');
-    const radiusSlider = document.getElementById('radius-slider');
     const statusText = document.getElementById('status-text');
     const sourceBadge = document.getElementById('source-badge');
 
@@ -560,12 +549,6 @@
         state.targetCount = parseInt(countSlider.value, 10);
         document.getElementById('count-val').textContent = state.targetCount;
         applyDifficultyAndCount();
-      });
-
-      radiusSlider.addEventListener('input', () => {
-        state.hitRadius = parseInt(radiusSlider.value, 10);
-        const label = state.hitRadius < 32 ? 'Klein' : state.hitRadius > 52 ? 'Gross' : 'Mittel';
-        document.getElementById('radius-val').textContent = label;
       });
 
       document.getElementById('upload-input').addEventListener('change', handleCustomUpload);
@@ -617,7 +600,7 @@
     }
 
     /* =========================================================================
-       BILDPAARE LADEN & AUTOMATISCHE PIXEL-DIFFERENZ-ERKENNUNG
+       BILDPAARE LADEN & PRÄZISE PIXEL-DIFFERENZ-ERKENNUNG
        ========================================================================= */
     function loadImage(src) {
       return new Promise((resolve, reject) => {
@@ -671,7 +654,8 @@
       const dataA = state.origCanvas.getContext('2d').getImageData(0, 0, w, h).data;
       const dataB = state.fullDiffCanvas.getContext('2d').getImageData(0, 0, w, h).data;
 
-      const cell = 12;
+      // Feineres 8x8-Raster + strikte Nachbarschaft (1 Zelle), damit nahe Fehler getrennt bleiben
+      const cell = 8;
       const cols = Math.ceil(w / cell);
       const rows = Math.ceil(h / cell);
       const grid = new Float32Array(cols * rows);
@@ -690,7 +674,7 @@
               const dg = Math.abs(dataA[i + 1] - dataB[i + 1]);
               const db = Math.abs(dataA[i + 2] - dataB[i + 2]);
               const d = (dr + dg + db) / 3;
-              if (d > 26) sumDiff += d;
+              if (d > 34) sumDiff += d;
               count++;
             }
           }
@@ -700,7 +684,7 @@
 
       const visited = new Uint8Array(cols * rows);
       const clusters = [];
-      const threshold = 9.5;
+      const threshold = 14.0;
 
       for (let gy = 0; gy < rows; gy++) {
         for (let gx = 0; gx < cols; gx++) {
@@ -712,6 +696,7 @@
           let minX = gx, maxX = gx, minY = gy, maxY = gy;
           let totalWeight = 0;
           let wx = 0, wy = 0;
+          let cellCount = 0;
 
           while (queue.length > 0) {
             const [cx, cy] = queue.shift();
@@ -719,13 +704,15 @@
             totalWeight += weight;
             wx += cx * weight;
             wy += cy * weight;
+            cellCount++;
             if (cx < minX) minX = cx;
             if (cx > maxX) maxX = cx;
             if (cy < minY) minY = cy;
             if (cy > maxY) maxY = cy;
 
-            for (let dy = -2; dy <= 2; dy++) {
-              for (let dx = -2; dx <= 2; dx++) {
+            // Nur direkt angrenzende Zellen (8er-Nachbarschaft) verbinden
+            for (let dy = -1; dy <= 1; dy++) {
+              for (let dx = -1; dx <= 1; dx++) {
                 const nx = cx + dx;
                 const ny = cy + dy;
                 if (nx >= 0 && nx < cols && ny >= 0 && ny < rows) {
@@ -739,21 +726,28 @@
             }
           }
 
+          // Winzige 1-Zellen-Kompressionsartefakte ignorieren
+          if (cellCount < 2) continue;
+
           const centerX = ((wx / totalWeight) + 0.5) * cell;
           const centerY = ((wy / totalWeight) + 0.5) * cell;
           const boxW = (maxX - minX + 1) * cell;
           const boxH = (maxY - minY + 1) * cell;
-          const radius = Math.max(24, Math.hypot(boxW, boxH) * 0.52);
+
+          // Kompakten Kreisradius auf 18..36 px (bezogen auf 1000 px Breite) begrenzen
+          const scale = w / 1000;
+          const rawRadius = Math.hypot(boxW, boxH) * 0.36;
+          const clampedRadius = Math.max(18 * scale, Math.min(36 * scale, rawRadius));
 
           clusters.push({
             x: centerX,
             y: centerY,
-            r: radius,
+            r: clampedRadius,
             box: {
-              x: Math.max(0, minX * cell - 10),
-              y: Math.max(0, minY * cell - 10),
-              w: Math.min(w, boxW + 20),
-              h: Math.min(h, boxH + 20)
+              x: Math.max(0, minX * cell - 8),
+              y: Math.max(0, minY * cell - 8),
+              w: Math.min(w, boxW + 16),
+              h: Math.min(h, boxH + 16)
             },
             prominence: totalWeight,
             found: false,
@@ -767,7 +761,7 @@
     }
 
     /* =========================================================================
-       FREIER UPLOAD (Verbesserte Motiv-Erkennung: Nie wieder leere Kreise im Weiss!)
+       FREIER UPLOAD (Motiv-Erkennung für eigene Fotos)
        ========================================================================= */
     function handleCustomUpload(e) {
       const file = e.target.files[0];
@@ -807,10 +801,8 @@
       const regions = [];
       const minDist = Math.min(w, h) * 0.13;
       const candidates = [];
-
-      // 1. Erst alle strukturreichen Motiv-Stellen im Bild einsammeln (leere/weisse Flächen ignorieren!)
       const step = Math.max(24, Math.round(Math.min(w, h) * 0.04));
-      const baseR = Math.round(Math.min(w, h) * 0.042);
+      const baseR = Math.round(w * 0.028); // Kompakter Kreisradius
 
       for (let y = baseR + 24; y < h - baseR - 24; y += step) {
         for (let x = baseR + 24; x < w - baseR - 24; x += step) {
@@ -842,39 +834,34 @@
           const satScore = satSum / sampled;
           const fillRatio = darkOrColoredPixels / sampled;
 
-          // Nur Stellen mit echtem Motiv (Kanten > 14 und mindestens 20% nicht-weisse Pixel)
           if (edgeScore > 14 && fillRatio > 0.20) {
             candidates.push({
               x, y,
               score: edgeScore * 1.4 + satScore,
-              satScore,
-              edgeScore
+              satScore
             });
           }
         }
       }
 
-      // Nach Detailreichtum sortieren und etwas mischen
       candidates.sort((a, b) => (b.score + (Math.random() - 0.5) * 25) - (a.score + (Math.random() - 0.5) * 25));
 
       for (const cand of candidates) {
         if (regions.length >= 12) break;
         if (regions.some(reg => Math.hypot(reg.x - cand.x, reg.y - cand.y) < minDist)) continue;
 
-        const r = Math.round(baseR * (0.85 + Math.random() * 0.35));
+        const r = baseR;
         const x = cand.x;
         const y = cand.y;
         const size = r * 2;
         const imgData = fCtx.getImageData(x - r, y - r, size, size);
         const d = imgData.data;
 
-        // Drei saubere, wirklich sichtbare Eingriffe je nach Bildstelle:
         const modeChoice = cand.satScore > 26
           ? (Math.random() < 0.65 ? 'hue' : 'mirror')
           : (Math.random() < 0.55 ? 'mirror' : 'contrast');
 
         if (modeChoice === 'hue') {
-          // Kräftiger Farbwechsel auf bunten Details (z.B. Kugeln, Kleidung, Augen)
           const shift = (110 + Math.random() * 140) * (Math.random() < 0.5 ? 1 : -1);
           for (let py = 0; py < size; py++) {
             for (let px = 0; px < size; px++) {
@@ -892,7 +879,6 @@
             }
           }
         } else if (modeChoice === 'mirror') {
-          // Lokale horizontale Spiegelung eines Details (z.B. Zweig, Muster, Schatten)
           const copy = new Uint8ClampedArray(d);
           for (let py = 0; py < size; py++) {
             for (let px = 0; px < size; px++) {
@@ -908,7 +894,6 @@
             }
           }
         } else {
-          // Deutliche Helligkeits-/Sepia-Verschiebung auf Linien & Strukturen
           const darken = Math.random() < 0.5 ? 0.62 : 1.35;
           for (let py = 0; py < size; py++) {
             for (let px = 0; px < size; px++) {
@@ -1038,10 +1023,10 @@
             const pulse = 0.5 + 0.5 * Math.sin(now * 0.012);
             ctx.save();
             ctx.strokeStyle = `rgba(122, 28, 28, ${0.45 + 0.55 * pulse})`;
-            ctx.lineWidth = 4;
-            ctx.setLineDash([8, 6]);
+            ctx.lineWidth = 3.5;
+            ctx.setLineDash([7, 5]);
             ctx.beginPath();
-            ctx.arc(state.hintRegion.x, state.hintRegion.y, Math.max(regRadius(state.hintRegion), 44), 0, Math.PI * 2);
+            ctx.arc(state.hintRegion.x, state.hintRegion.y, regRadius(state.hintRegion) + 8, 0, Math.PI * 2);
             ctx.stroke();
             ctx.restore();
           }
@@ -1061,15 +1046,14 @@
     }
 
     function regRadius(reg) {
-      const scale = canvasDiff.width / 1000;
-      return Math.max(reg.r, state.hitRadius * scale);
+      return reg.r;
     }
 
     function drawFoundMarker(ctx, reg, num) {
       const r = regRadius(reg);
       ctx.save();
       ctx.strokeStyle = '#7a1c1c';
-      ctx.lineWidth = 3.5;
+      ctx.lineWidth = 3;
       ctx.beginPath();
       ctx.arc(reg.x, reg.y, r, 0, Math.PI * 2);
       ctx.stroke();
@@ -1077,16 +1061,16 @@
       ctx.strokeStyle = '#f7f3e8';
       ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.arc(reg.x, reg.y, r + 3, 0, Math.PI * 2);
+      ctx.arc(reg.x, reg.y, r + 2.5, 0, Math.PI * 2);
       ctx.stroke();
 
       ctx.fillStyle = '#7a1c1c';
-      ctx.fillRect(reg.x + r * 0.55, reg.y - r * 0.85, 22, 18);
+      ctx.fillRect(reg.x + r * 0.55, reg.y - r * 0.85, 20, 16);
       ctx.fillStyle = '#f7f3e8';
-      ctx.font = 'bold 12px "Libre Baskerville", Georgia, serif';
+      ctx.font = 'bold 11px "Libre Baskerville", Georgia, serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(String(num), reg.x + r * 0.55 + 11, reg.y - r * 0.85 + 9);
+      ctx.fillText(String(num), reg.x + r * 0.55 + 10, reg.y - r * 0.85 + 8);
       ctx.restore();
     }
 
@@ -1102,11 +1086,12 @@
 
       let hit = null;
       let bestDist = Infinity;
+      const tolerance = canvasDiff.width * 0.012; // Feine Klick-Toleranz für kleine Ziele
 
       state.activeRegions.forEach(reg => {
         if (reg.found) return;
         const dist = Math.hypot(reg.x - clickX, reg.y - clickY);
-        if (dist <= regRadius(reg) && dist < bestDist) {
+        if (dist <= regRadius(reg) + tolerance && dist < bestDist) {
           bestDist = dist;
           hit = reg;
         }
@@ -1164,9 +1149,7 @@
     }
 
     /* =========================================================================
-       MASKOTTCHEN „ERDI“
-       1) Flood-Fill Freistellung nur von aussen -> Augen bleiben deckend weiss!
-       2) 5 verschiedene Nerv-Ferkel-Geräusche per Zufall!
+       MASKOTTCHEN „ERDI“ (Augen geschützt + 5 Nerv-Ferkel-Geräusche)
        ========================================================================= */
     function setupMascotErdi() {
       const mascot = document.getElementById('erdi-mascot');
@@ -1186,7 +1169,6 @@
         const imgData = ctx.getImageData(0, 0, w, h);
         const d = imgData.data;
 
-        // Flood-Fill nur vom äusseren Rand her -> innere weisse Flächen (Augen!) bleiben unberührt
         const bgMask = new Uint8Array(w * h);
         const stack = [];
 
@@ -1230,7 +1212,6 @@
           }
         }
 
-        // Nur erkannten Aussen-Hintergrund transparent setzen (inkl. weichem 1px-Rand)
         for (let y = 0; y < h; y++) {
           for (let x = 0; x < w; x++) {
             const idx = y * w + x;
@@ -1238,7 +1219,6 @@
             if (bgMask[idx] === 1) {
               d[p + 3] = 0;
             } else {
-              // Sanftes Anti-Aliasing am Aussenrand
               let adjBg = 0;
               if (x > 0 && bgMask[idx - 1]) adjBg++;
               if (x < w - 1 && bgMask[idx + 1]) adjBg++;
@@ -1256,7 +1236,6 @@
       };
       cleanImg.src = 'erdi.jpeg';
 
-      // Klick: Erdi verzieht sich in die Ecke & spielt eines von 5 Nerv-Ferkel-Geräuschen!
       mascot.addEventListener('click', () => {
         playErdiRandomSound();
         mascot.classList.remove('big-annoying');
@@ -1285,9 +1264,6 @@
       mascot.classList.add('big-annoying');
     }
 
-    /* =========================================================================
-       5 VERSCHIEDENE GERÄUSCHE FÜR ERDI (Web Audio Synthesizer)
-       ========================================================================= */
     let audioCtx = null;
     let lastSoundIdx = -1;
 
@@ -1315,7 +1291,6 @@
       }
     }
 
-    // 1. Klassischer langer Knatter-Furz
     function playClassicFart() {
       try {
         const ctx = getAudioCtx();
@@ -1352,7 +1327,6 @@
       } catch (e) {}
     }
 
-    // 2. Hoher, kurzer Quietsche-Pups
     function playSqueakyFart() {
       try {
         const ctx = getAudioCtx();
@@ -1382,7 +1356,6 @@
       } catch (e) {}
     }
 
-    // 3. Ferkel-Grunzer ("Oink-Schnaub")
     function playPigOink() {
       try {
         const ctx = getAudioCtx();
@@ -1419,7 +1392,6 @@
       } catch (e) {}
     }
 
-    // 4. Tiefer Brumm-Rülpser
     function playDeepBurp() {
       try {
         const ctx = getAudioCtx();
@@ -1454,7 +1426,6 @@
       } catch (e) {}
     }
 
-    // 5. Freches "Pffft-Boing"
     function playCartoonBoingPfft() {
       try {
         const ctx = getAudioCtx();
