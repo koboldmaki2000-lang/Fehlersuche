@@ -276,7 +276,7 @@
       z-index: 9999;
       cursor: pointer;
       user-select: none;
-      transition: all 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+      transition: all 0.55s cubic-bezier(0.22, 1, 0.36, 1);
       filter: drop-shadow(4px 6px 10px rgba(0, 0, 0, 0.45));
     }
 
@@ -285,7 +285,7 @@
       left: 50%;
       width: min(390px, 72vw);
       transform: translate(-50%, -50%) rotate(-3deg);
-      animation: erdiWobble 1.6s ease-in-out infinite alternate;
+      animation: erdiWobble 1.4s ease-in-out infinite alternate;
     }
 
     #erdi-mascot.corner-chill {
@@ -1024,15 +1024,16 @@
     }
 
     /* =========================================================================
-       MASKOTTCHEN „ERDI“ – SPRACHE, TIERLAUTE & FURZEREIEN ALLER ART
+       MASKOTTCHEN „ERDI“ – NUR GERÄUSCHE & SPRECHBLASEN (OHNE SPRACHAUSGABE)
        ========================================================================= */
     const ERDI_POPUP_PHRASES = [
       'Huhu! Ich störe kurz – klick mich weg!',
       'Pssst! Ich verdecke hier mal kurz die Sicht!',
       'Oink-oink! Erst mich anklicken, dann weitersuchen!',
       'Muuuuh! Steh ich etwa im Weg?',
-      'Kikeriki! Na, wie viele Fehler fehlen noch?',
-      'Quaaak! Ich bin der Erdi vom Erlensträsschen!'
+      'Trööööt! Na, wie viele Fehler fehlen noch?',
+      'Quaaak! Ich bin der Erdi vom Erlensträsschen!',
+      'Ätsch! Schon wieder da!'
     ];
 
     const ERDI_CLICK_PHRASES = [
@@ -1043,18 +1044,13 @@
       'Ich wars nicht, das war der Stuhl!',
       'Pardon, Bohnen zum Mittag gehabt!',
       'Määäh! Bis gleich!',
-      'Hihi, selba schuld wenn du mich drückst!',
       'Achtung, Rückenwind im Klassenzimmer!',
-      'Wuff! Ich geh schon in die Ecke!',
-      'Schnarch... oh, ich bin ja wach!',
-      'Gacker gacker, das kitzelt!',
-      'Uiuiui, schnell weg hier!',
-      'Brrrrt! Alles wieder sauber!',
-      '6. Klasse, Augen auf – ich bin weg!',
+      'Trööööt! Alles wieder sauber!',
       'Quak quak, war nur ein kleiner Pups!'
     ];
 
     let cornerBubbleTimeout = null;
+    let encoreTimeout = null;
 
     function setupMascotErdi() {
       const mascot = document.getElementById('erdi-mascot');
@@ -1141,13 +1137,13 @@
       };
       cleanImg.src = 'erdi.jpeg';
 
-      // Klick auf Erdi: Zufälliger Furz/Tierlaut + gesprochener frecher Spruch!
+      // Klick auf Erdi: Zufälliger Furz/Tröte/Tierlaut + Sprechblase
       mascot.addEventListener('click', () => {
+        const wasBig = mascot.classList.contains('big-annoying');
         const phrase = ERDI_CLICK_PHRASES[Math.floor(Math.random() * ERDI_CLICK_PHRASES.length)];
         mascot.querySelector('.erdi-bubble').textContent = phrase;
 
         playErdiRandomSound();
-        setTimeout(() => speakErdi(phrase), 380);
 
         mascot.classList.remove('big-annoying');
         mascot.classList.add('corner-chill', 'show-corner-bubble');
@@ -1155,48 +1151,38 @@
         clearTimeout(cornerBubbleTimeout);
         cornerBubbleTimeout = setTimeout(() => {
           mascot.classList.remove('show-corner-bubble');
-        }, 3600);
+        }, 3200);
+
+        // Freche Zugabe: Wenn er gerade gross war, springt er mit 45% Chance kurz nochmal vor!
+        clearTimeout(encoreTimeout);
+        if (wasBig && Math.random() < 0.45) {
+          encoreTimeout = setTimeout(() => {
+            if (mascot.classList.contains('corner-chill')) {
+              popUpErdi('Zugabe! Hab noch einen vergessen!');
+            }
+          }, 1900);
+        }
       });
 
-      setTimeout(() => popUpErdi(), 3500);
+      // Schnellerer Rhythmus: erster Auftritt nach 2.5s, danach alle 14s
+      setTimeout(() => popUpErdi(), 2500);
       setInterval(() => {
         if (mascot.classList.contains('corner-chill')) {
           popUpErdi();
         }
-      }, 28000);
+      }, 14000);
     }
 
-    function popUpErdi() {
+    function popUpErdi(customPhrase = null) {
       const mascot = document.getElementById('erdi-mascot');
-      const phrase = ERDI_POPUP_PHRASES[Math.floor(Math.random() * ERDI_POPUP_PHRASES.length)];
+      const phrase = customPhrase || ERDI_POPUP_PHRASES[Math.floor(Math.random() * ERDI_POPUP_PHRASES.length)];
       mascot.querySelector('.erdi-bubble').textContent = phrase;
       mascot.classList.remove('corner-chill', 'show-corner-bubble');
       mascot.classList.add('big-annoying');
-      speakErdi(phrase);
-    }
-
-    /* Browser-Sprachausgabe für Erdi (freche Kobold-Stimme) */
-    function speakErdi(text) {
-      try {
-        if (!('speechSynthesis' in window)) return;
-        window.speechSynthesis.cancel();
-        const utter = new SpeechSynthesisUtterance(text);
-        utter.lang = 'de-DE';
-        // Leicht variierende freche Tonhöhe und Sprechgeschwindigkeit
-        utter.pitch = 1.25 + Math.random() * 0.45;
-        utter.rate = 1.05 + Math.random() * 0.22;
-        utter.volume = 0.95;
-
-        const voices = window.speechSynthesis.getVoices();
-        const deVoice = voices.find(v => v.lang && v.lang.toLowerCase().startsWith('de'));
-        if (deVoice) utter.voice = deVoice;
-
-        window.speechSynthesis.speak(utter);
-      } catch (e) {}
     }
 
     /* =========================================================================
-       9 VERSCHIEDENE FURZEREIEN & TIERLAUTE (Web Audio Synthesizer)
+       9 VERSCHIEDENE FURZEREIEN, TRÖTEN & TIERLAUTE (Web Audio Synthesizer)
        ========================================================================= */
     let audioCtx = null;
     let lastSoundIdx = -1;
@@ -1225,7 +1211,7 @@
         case 5: playCowMoo(); break;
         case 6: playFrogCroak(); break;
         case 7: playDeepBurp(); break;
-        case 8: playCartoonBoingPfft(); break;
+        case 8: playCartoonHorn(); break;
       }
     }
 
@@ -1296,7 +1282,7 @@
       } catch (e) {}
     }
 
-    // 3. Nasser Blubber-Furz (mit Rausch-Anteil)
+    // 3. Nasser Blubber-Furz
     function playWetBlubberFart() {
       try {
         const ctx = getAudioCtx();
@@ -1316,7 +1302,6 @@
         lfo.connect(lfoGain);
         lfoGain.connect(osc.frequency);
 
-        // Rauschen für den feuchten Blubber-Effekt
         const bufferSize = ctx.sampleRate * dur;
         const noiseBuffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
         const output = noiseBuffer.getChannelData(0);
@@ -1521,34 +1506,33 @@
       } catch (e) {}
     }
 
-    // 9. Freches Cartoon-Boing-Pffft
-    function playCartoonBoingPfft() {
+    // 9. Freche Clown-Tröte ("Tröööt-Pffft!")
+    function playCartoonHorn() {
       try {
         const ctx = getAudioCtx();
         const now = ctx.currentTime;
         const dur = 0.48;
         const osc = ctx.createOscillator();
-        osc.type = 'triangle';
-        osc.frequency.setValueAtTime(150, now);
-        osc.frequency.exponentialRampToValueAtTime(420, now + 0.22);
-        osc.frequency.exponentialRampToValueAtTime(95, now + dur);
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(290, now);
+        osc.frequency.exponentialRampToValueAtTime(360, now + 0.14);
+        osc.frequency.exponentialRampToValueAtTime(180, now + dur);
 
-        const lfo = ctx.createOscillator();
-        lfo.frequency.setValueAtTime(24, now);
-        const lfoGain = ctx.createGain();
-        lfoGain.gain.setValueAtTime(30, now);
-        lfo.connect(lfoGain);
-        lfoGain.connect(osc.frequency);
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(850, now);
+        filter.Q.setValueAtTime(3.5, now);
 
         const gain = ctx.createGain();
         gain.gain.setValueAtTime(0.01, now);
-        gain.gain.linearRampToValueAtTime(0.45, now + 0.03);
+        gain.gain.linearRampToValueAtTime(0.44, now + 0.03);
         gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
 
-        osc.connect(gain);
+        osc.connect(filter);
+        filter.connect(gain);
         gain.connect(ctx.destination);
-        osc.start(now); lfo.start(now);
-        osc.stop(now + dur); lfo.stop(now + dur);
+        osc.start(now);
+        osc.stop(now + dur);
       } catch (e) {}
     }
 
