@@ -1,0 +1,1253 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fehlersuche – Primarschule Erlensträsschen</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --paper: #f7f3e8;
+      --paper-dark: #ebe3d0;
+      --paper-panel: rgba(247, 243, 232, 0.96);
+      --ink: #241f19;
+      --ink-muted: #5e5446;
+      --border: #3a3126;
+      --border-soft: #9e907a;
+      --accent: #7a1c1c;
+      --accent-hover: #5c1313;
+      --gold: #8c6d2e;
+      --success: #245432;
+    }
+
+    * {
+      box-sizing: border-box;
+      border-radius: 0 !important;
+      font-family: 'Libre Baskerville', Georgia, 'Times New Roman', serif;
+    }
+
+    body {
+      margin: 0;
+      padding: 18px 20px 36px;
+      color: var(--ink);
+      background-color: #93b39f;
+      background-image: url('back.jpg');
+      background-repeat: repeat;
+      background-size: 520px auto;
+      min-height: 100vh;
+    }
+
+    .page-frame {
+      max-width: 1520px;
+      margin: 0 auto;
+      background: var(--paper-panel);
+      border: 2px solid var(--border);
+      box-shadow: 6px 6px 0 rgba(36, 31, 25, 0.25);
+      padding: 18px 22px 24px;
+    }
+
+    /* Kopfbereich */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      border-bottom: 2px solid var(--border);
+      padding-bottom: 14px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+    }
+
+    /* Exakt rund ausgeschnittenes Logo */
+    .logo-circle {
+      width: 82px;
+      height: 82px;
+      min-width: 82px;
+      border-radius: 50% !important;
+      overflow: hidden;
+      border: 2px solid var(--border);
+      background: #141414;
+      box-shadow: 2px 2px 0 rgba(36, 31, 25, 0.2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .logo-circle img {
+      width: 118%;
+      height: 118%;
+      object-fit: cover;
+      border-radius: 50% !important;
+      display: block;
+    }
+
+    .title-block h1 {
+      margin: 0 0 4px;
+      font-size: 1.55rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      color: var(--ink);
+    }
+
+    .title-block p {
+      margin: 0;
+      font-size: 0.88rem;
+      font-style: italic;
+      color: var(--ink-muted);
+    }
+
+    .status-box {
+      display: flex;
+      align-items: stretch;
+      border: 1px solid var(--border);
+      background: var(--paper);
+    }
+
+    .stat-cell {
+      padding: 8px 16px;
+      border-right: 1px solid var(--border);
+      text-align: center;
+    }
+
+    .stat-cell:last-child {
+      border-right: none;
+    }
+
+    .stat-label {
+      display: block;
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--ink-muted);
+      margin-bottom: 3px;
+    }
+
+    .stat-value {
+      font-size: 1.15rem;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    /* Steuerungsleiste */
+    .controls-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+      padding: 12px;
+      background: var(--paper-dark);
+      border: 1px solid var(--border);
+    }
+
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      background: var(--paper);
+      border: 1px solid var(--border-soft);
+      padding: 9px 11px;
+    }
+
+    .control-group label {
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--ink);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    select, button, .file-btn {
+      font-size: 0.84rem;
+      padding: 7px 10px;
+      border: 1px solid var(--border);
+      background: var(--paper);
+      color: var(--ink);
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    select:hover, button:hover, .file-btn:hover {
+      background: var(--paper-dark);
+    }
+
+    .btn-group {
+      display: flex;
+      gap: 4px;
+    }
+
+    .btn-group button {
+      flex: 1;
+      padding: 6px 6px;
+      font-size: 0.78rem;
+    }
+
+    .btn-group button.active, button.primary {
+      background: var(--accent);
+      color: #f7f3e8;
+      border-color: var(--border);
+      font-weight: 700;
+    }
+
+    button.primary:hover {
+      background: var(--accent-hover);
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+      margin: 4px 0;
+    }
+
+    .action-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border-soft);
+    }
+
+    .action-left, .action-right {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .file-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 700;
+    }
+
+    .file-btn input {
+      display: none;
+    }
+
+    .hint-banner {
+      font-size: 0.84rem;
+      color: var(--ink);
+      background: var(--paper-dark);
+      border: 1px solid var(--border-soft);
+      padding: 8px 12px;
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    /* Bild-Bühne */
+    .stage {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+
+    .stage.single-view {
+      grid-template-columns: minmax(0, 1050px);
+      justify-content: center;
+    }
+
+    .canvas-card {
+      background: #1b1815;
+      border: 2px solid var(--border);
+      padding: 8px;
+    }
+
+    .canvas-caption {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: #e6dec8;
+      font-size: 0.78rem;
+      padding: 2px 4px 7px;
+      letter-spacing: 0.04em;
+    }
+
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      background: #12100e;
+      overflow: hidden;
+      cursor: crosshair;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    /* Maskottchen Erdi */
+    #erdi-mascot {
+      position: fixed;
+      z-index: 9999;
+      cursor: pointer;
+      user-select: none;
+      transition: all 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+      filter: drop-shadow(4px 6px 10px rgba(0, 0, 0, 0.45));
+    }
+
+    #erdi-mascot.big-annoying {
+      top: 50%;
+      left: 50%;
+      width: min(390px, 72vw);
+      transform: translate(-50%, -50%) rotate(-3deg);
+      animation: erdiWobble 1.6s ease-in-out infinite alternate;
+    }
+
+    #erdi-mascot.corner-chill {
+      bottom: 14px;
+      right: 16px;
+      width: 96px;
+      transform: translate(0, 0) rotate(2deg);
+    }
+
+    #erdi-mascot.corner-chill:hover {
+      transform: scale(1.08) rotate(-2deg);
+    }
+
+    #erdi-mascot img {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .erdi-bubble {
+      position: absolute;
+      top: -18px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--paper);
+      color: var(--ink);
+      border: 2px solid var(--border);
+      padding: 5px 10px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      white-space: nowrap;
+      box-shadow: 3px 3px 0 var(--border);
+    }
+
+    #erdi-mascot.corner-chill .erdi-bubble {
+      display: none;
+    }
+
+    @keyframes erdiWobble {
+      0% { transform: translate(-50%, -50%) rotate(-3deg) scale(1); }
+      100% { transform: translate(-50%, -48%) rotate(3deg) scale(1.03); }
+    }
+
+    @media (max-width: 920px) {
+      .stage {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="page-frame">
+    <header>
+      <div class="brand">
+        <div class="logo-circle" title="Primarschule Erlensträsschen">
+          <img src="logo.jpg" alt="Logo Primarschule Erlensträsschen" />
+        </div>
+        <div class="title-block">
+          <h1>Fehlersuche – Bilderrätsel</h1>
+          <p>Primarschule Erlensträsschen · 6. Klasse (2026 / 2027)</p>
+        </div>
+      </div>
+
+      <div class="status-box">
+        <div class="stat-cell">
+          <span class="stat-label">Gefunden</span>
+          <span class="stat-value" id="stat-found">0 / 10</span>
+        </div>
+        <div class="stat-cell">
+          <span class="stat-label">Fehlversuche</span>
+          <span class="stat-value" id="stat-misses">0</span>
+        </div>
+        <div class="stat-cell">
+          <span class="stat-label">Zeit</span>
+          <span class="stat-value" id="stat-timer">00:00</span>
+        </div>
+      </div>
+    </header>
+
+    <div class="controls-grid">
+      <div class="control-group">
+        <label for="puzzle-select">1. Bild-Vorlage wählen</label>
+        <select id="puzzle-select"></select>
+      </div>
+
+      <div class="control-group">
+        <label>2. Spielmodus</label>
+        <div class="btn-group" id="mode-buttons">
+          <button data-mode="side" class="active" title="Original und Fälschung nebeneinander">Nebeneinander</button>
+          <button data-mode="live" title="Unterschiede blenden sanft ein und aus">Live-Wandel</button>
+          <button data-mode="blink" title="Wechselt im Takt zwischen Original und Fälschung">Blink-Takt</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <label>3. Schwierigkeit (Stufe)</label>
+        <div class="btn-group" id="diff-buttons">
+          <button data-diff="1">Leicht</button>
+          <button data-diff="2" class="active">Mittel</button>
+          <button data-diff="3">Knifflig</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <label>
+          <span>4. Anzahl Unterschiede</span>
+          <span id="count-val">10</span>
+        </label>
+        <input type="range" id="count-slider" min="1" max="12" value="10" />
+      </div>
+
+      <div class="control-group">
+        <label>
+          <span>5. Suchkreis-Grösse</span>
+          <span id="radius-val">Mittel</span>
+        </label>
+        <input type="range" id="radius-slider" min="22" max="68" value="40" />
+      </div>
+    </div>
+
+    <div class="action-bar">
+      <div class="action-left">
+        <label class="file-btn">
+          Eigenes Foto hochladen
+          <input type="file" id="upload-input" accept="image/*" />
+        </label>
+        <button id="btn-reshuffle">Neu mischen</button>
+      </div>
+      <div class="action-right">
+        <button id="btn-hint">Tipp geben</button>
+        <button id="btn-solve" class="primary">Alle Lösungen zeigen</button>
+      </div>
+    </div>
+
+    <div class="hint-banner">
+      <span id="status-text">Klicke auf die Stellen im Bild, an denen sich etwas verändert hat.</span>
+      <span id="source-badge" style="font-style: italic; color: var(--ink-muted);">Vorbereitetes Klassen-Rätsel</span>
+    </div>
+
+    <main class="stage" id="stage">
+      <div class="canvas-card" id="card-left">
+        <div class="canvas-caption">
+          <span id="left-title">ORIGINAL</span>
+          <span>Zum Vergleichen</span>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="canvas-orig"></canvas>
+        </div>
+      </div>
+
+      <div class="canvas-card" id="card-right">
+        <div class="canvas-caption">
+          <span id="right-title">RÄTSELBILD (Klicke hier auf die Fehler)</span>
+          <span id="mode-indicator">Breitwand-Vergleich</span>
+        </div>
+        <div class="canvas-wrap">
+          <canvas id="canvas-diff"></canvas>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Maskottchen Erdi -->
+  <div id="erdi-mascot" class="corner-chill" title="Klick mich an!">
+    <div class="erdi-bubble">Huhu! Ich störe kurz – klick mich weg!</div>
+    <img id="erdi-img" src="erdi.jpeg" alt="Maskottchen Erdi" />
+  </div>
+
+  <script>
+    /* =========================================================================
+       VORBEREITETER BILDER-STOCK (7 fertige Bildpaare)
+       Du kannst hier jederzeit weitere Paare (08, 09, 10 ...) ergänzen!
+       ========================================================================= */
+    const PUZZLE_STOCK = [
+      { id: '01', title: '1. Klassenraum & Fenstersterne', orig: '01_orig.jpg', diff: '01_diff.jpg' },
+      { id: '02', title: '2. Kerzentisch & Laptop-Runde', orig: '02_orig.jpg', diff: '02_diff.jpg' },
+      { id: '03', title: '3. Carrom-Spiel & Flaschenlampe', orig: '03_orig.jpg', diff: '03_diff.jpg' },
+      { id: '04', title: '4. Flurszene & Ballons', orig: '04_orig.jpg', diff: '04_diff.jpg' },
+      { id: '05', title: '5. Turnhalle & Disco-Licht', orig: '05_orig.jpg', diff: '05_diff.jpg' },
+      { id: '06', title: '6. Feuerschale im Schulhof', orig: '06_orig.jpg', diff: '06_diff.jpg' },
+      { id: '07', title: '7. Projektor & Werktisch', orig: '07_orig.jpg', diff: '07_diff.jpg' }
+    ];
+
+    /* =========================================================================
+       ZUSTAND & ELEMENTE
+       ========================================================================= */
+    const state = {
+      mode: 'side',       // 'side' | 'live' | 'blink'
+      difficulty: 2,      // 1 = Leicht, 2 = Mittel, 3 = Knifflig
+      targetCount: 10,    // 1..12
+      hitRadius: 40,      // Pixel-Radius (auf Normbreite 1000px bezogen)
+      isCustomUpload: false,
+      origCanvas: document.createElement('canvas'),
+      fullDiffCanvas: document.createElement('canvas'),
+      allRegions: [],     // Alle erkannten/erzeugten Unterschiede
+      activeRegions: [],  // Gefilterte Auswahl gemäss targetCount & difficulty
+      misses: 0,
+      startTime: Date.now(),
+      solvedAll: false,
+      hintRegion: null,
+      hintUntil: 0
+    };
+
+    const canvasOrig = document.getElementById('canvas-orig');
+    const ctxOrig = canvasOrig.getContext('2d');
+    const canvasDiff = document.getElementById('canvas-diff');
+    const ctxDiff = canvasDiff.getContext('2d');
+
+    const puzzleSelect = document.getElementById('puzzle-select');
+    const countSlider = document.getElementById('count-slider');
+    const radiusSlider = document.getElementById('radius-slider');
+    const statusText = document.getElementById('status-text');
+    const sourceBadge = document.getElementById('source-badge');
+
+    /* =========================================================================
+       INITIALISIERUNG
+       ========================================================================= */
+    function init() {
+      PUZZLE_STOCK.forEach((item, idx) => {
+        const opt = document.createElement('option');
+        opt.value = idx;
+        opt.textContent = item.title;
+        puzzleSelect.appendChild(opt);
+      });
+
+      puzzleSelect.addEventListener('change', () => {
+        loadStockPuzzle(parseInt(puzzleSelect.value, 10));
+      });
+
+      document.getElementById('mode-buttons').addEventListener('click', (e) => {
+        if (!e.target.dataset.mode) return;
+        document.querySelectorAll('#mode-buttons button').forEach(b => b.classList.remove('active'));
+        e.target.classList.add('active');
+        setMode(e.target.dataset.mode);
+      });
+
+      document.getElementById('diff-buttons').addEventListener('click', (e) => {
+        if (!e.target.dataset.diff) return;
+        document.querySelectorAll('#diff-buttons button').forEach(b => b.classList.remove('active'));
+        e.target.classList.add('active');
+        state.difficulty = parseInt(e.target.dataset.diff, 10);
+        applyDifficultyAndCount();
+      });
+
+      countSlider.addEventListener('input', () => {
+        state.targetCount = parseInt(countSlider.value, 10);
+        document.getElementById('count-val').textContent = state.targetCount;
+        applyDifficultyAndCount();
+      });
+
+      radiusSlider.addEventListener('input', () => {
+        state.hitRadius = parseInt(radiusSlider.value, 10);
+        const label = state.hitRadius < 32 ? 'Klein' : state.hitRadius > 52 ? 'Gross' : 'Mittel';
+        document.getElementById('radius-val').textContent = label;
+      });
+
+      document.getElementById('upload-input').addEventListener('change', handleCustomUpload);
+
+      document.getElementById('btn-reshuffle').addEventListener('click', () => {
+        if (state.isCustomUpload) {
+          generateBrowserDifferences();
+        }
+        applyDifficultyAndCount(true);
+        statusText.textContent = 'Rätsel neu gemischt – viel Erfolg beim Suchen!';
+      });
+
+      document.getElementById('btn-hint').addEventListener('click', giveHint);
+      document.getElementById('btn-solve').addEventListener('click', revealAll);
+
+      canvasDiff.addEventListener('click', (e) => handleCanvasClick(e, canvasDiff));
+      canvasOrig.addEventListener('click', (e) => handleCanvasClick(e, canvasOrig));
+
+      setInterval(updateTimer, 1000);
+      requestAnimationFrame(renderLoop);
+
+      setupMascotErdi();
+      loadStockPuzzle(0);
+    }
+
+    function setMode(mode) {
+      state.mode = mode;
+      const stage = document.getElementById('stage');
+      const cardLeft = document.getElementById('card-left');
+      const rightTitle = document.getElementById('right-title');
+      const modeIndicator = document.getElementById('mode-indicator');
+
+      if (mode === 'side') {
+        stage.classList.remove('single-view');
+        cardLeft.style.display = 'block';
+        rightTitle.textContent = 'RÄTSELBILD (Klicke hier auf die Fehler)';
+        modeIndicator.textContent = 'Breitwand-Vergleich';
+      } else if (mode === 'live') {
+        stage.classList.add('single-view');
+        cardLeft.style.display = 'none';
+        rightTitle.textContent = 'LIVE-WANDEL (Beobachte genau, was sich verändert!)';
+        modeIndicator.textContent = 'Sanftes Ein- und Ausblenden';
+      } else {
+        stage.classList.add('single-view');
+        cardLeft.style.display = 'none';
+        rightTitle.textContent = 'BLINK-TAKT (Was springt ins Auge?)';
+        modeIndicator.textContent = 'Wechselbild-Modus';
+      }
+    }
+
+    /* =========================================================================
+       BILDPAARE LADEN & AUTOMATISCHE PIXEL-DIFFERENZ-ERKENNUNG
+       ========================================================================= */
+    function loadImage(src) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => resolve(img);
+        img.onerror = () => reject(new Error('Bild nicht gefunden: ' + src));
+        img.src = src;
+      });
+    }
+
+    async function loadStockPuzzle(index) {
+      const entry = PUZZLE_STOCK[index];
+      statusText.textContent = `Lade „${entry.title}“ und analysiere Unterschiede …`;
+      state.isCustomUpload = false;
+      sourceBadge.textContent = 'Fotorealistisches Klassen-Rätsel';
+
+      try {
+        const [imgOrig, imgDiff] = await Promise.all([
+          loadImage(entry.orig),
+          loadImage(entry.diff)
+        ]);
+
+        setupCanvasesFromImages(imgOrig, imgDiff);
+        detectDifferencesAutomatically();
+        applyDifficultyAndCount();
+        statusText.textContent = `Bereit! Finde ${state.activeRegions.length} Unterschiede in „${entry.title}“.`;
+      } catch (err) {
+        statusText.textContent = `Hinweis: ${entry.orig} / ${entry.diff} liegen noch nicht im Ordner. Nutze solange „Eigenes Foto hochladen“.`;
+      }
+    }
+
+    function setupCanvasesFromImages(imgOrig, imgDiff) {
+      const maxW = 1280;
+      const scale = Math.min(1, maxW / imgOrig.width);
+      const w = Math.round(imgOrig.width * scale);
+      const h = Math.round(imgOrig.height * scale);
+
+      [state.origCanvas, state.fullDiffCanvas, canvasOrig, canvasDiff].forEach(c => {
+        c.width = w;
+        c.height = h;
+      });
+
+      state.origCanvas.getContext('2d').drawImage(imgOrig, 0, 0, w, h);
+      state.fullDiffCanvas.getContext('2d').drawImage(imgDiff, 0, 0, w, h);
+    }
+
+    /* Vergleicht Original und KI-Fälschung pixelgenau und gruppiert die 10 Unterschiede */
+    function detectDifferencesAutomatically() {
+      const w = state.origCanvas.width;
+      const h = state.origCanvas.height;
+      const dataA = state.origCanvas.getContext('2d').getImageData(0, 0, w, h).data;
+      const dataB = state.fullDiffCanvas.getContext('2d').getImageData(0, 0, w, h).data;
+
+      // Rasteranalyse (Zellen à 12x12 px) für robuste Clusterbildung
+      const cell = 12;
+      const cols = Math.ceil(w / cell);
+      const rows = Math.ceil(h / cell);
+      const grid = new Float32Array(cols * rows);
+
+      for (let gy = 0; gy < rows; gy++) {
+        for (let gx = 0; gx < cols; gx++) {
+          let sumDiff = 0;
+          let count = 0;
+          const yEnd = Math.min(h, (gy + 1) * cell);
+          const xEnd = Math.min(w, (gx + 1) * cell);
+
+          for (let y = gy * cell; y < yEnd; y += 2) {
+            for (let x = gx * cell; x < xEnd; x += 2) {
+              const i = (y * w + x) * 4;
+              const dr = Math.abs(dataA[i] - dataB[i]);
+              const dg = Math.abs(dataA[i + 1] - dataB[i + 1]);
+              const db = Math.abs(dataA[i + 2] - dataB[i + 2]);
+              const d = (dr + dg + db) / 3;
+              if (d > 26) sumDiff += d;
+              count++;
+            }
+          }
+          grid[gy * cols + gx] = count > 0 ? sumDiff / count : 0;
+        }
+      }
+
+      // Zusammenhängende Regionen (Connected Components) finden
+      const visited = new Uint8Array(cols * rows);
+      const clusters = [];
+      const threshold = 9.5;
+
+      for (let gy = 0; gy < rows; gy++) {
+        for (let gx = 0; gx < cols; gx++) {
+          const idx = gy * cols + gx;
+          if (visited[idx] || grid[idx] < threshold) continue;
+
+          const queue = [[gx, gy]];
+          visited[idx] = 1;
+          let minX = gx, maxX = gx, minY = gy, maxY = gy;
+          let totalWeight = 0;
+          let wx = 0, wy = 0;
+
+          while (queue.length > 0) {
+            const [cx, cy] = queue.shift();
+            const weight = grid[cy * cols + cx];
+            totalWeight += weight;
+            wx += cx * weight;
+            wy += cy * weight;
+            if (cx < minX) minX = cx;
+            if (cx > maxX) maxX = cx;
+            if (cy < minY) minY = cy;
+            if (cy > maxY) maxY = cy;
+
+            for (let dy = -2; dy <= 2; dy++) {
+              for (let dx = -2; dx <= 2; dx++) {
+                const nx = cx + dx;
+                const ny = cy + dy;
+                if (nx >= 0 && nx < cols && ny >= 0 && ny < rows) {
+                  const nIdx = ny * cols + nx;
+                  if (!visited[nIdx] && grid[nIdx] >= threshold) {
+                    visited[nIdx] = 1;
+                    queue.push([nx, ny]);
+                  }
+                }
+              }
+            }
+          }
+
+          const centerX = ((wx / totalWeight) + 0.5) * cell;
+          const centerY = ((wy / totalWeight) + 0.5) * cell;
+          const boxW = (maxX - minX + 1) * cell;
+          const boxH = (maxY - minY + 1) * cell;
+          const radius = Math.max(24, Math.hypot(boxW, boxH) * 0.52);
+
+          clusters.push({
+            x: centerX,
+            y: centerY,
+            r: radius,
+            box: {
+              x: Math.max(0, minX * cell - 10),
+              y: Math.max(0, minY * cell - 10),
+              w: Math.min(w, boxW + 20),
+              h: Math.min(h, boxH + 20)
+            },
+            prominence: totalWeight, // Hoch = gross/auffällig, niedrig = klein/versteckt
+            found: false,
+            phase: Math.random() * Math.PI * 2
+          });
+        }
+      }
+
+      // Nach Auffälligkeit sortieren (damit Leicht = auffällige Fehler, Knifflig = feine Details)
+      clusters.sort((a, b) => b.prominence - a.prominence);
+      state.allRegions = clusters.slice(0, 12);
+    }
+
+    /* =========================================================================
+       FREIER UPLOAD (Falls Kids eigene Fotos ausprobieren möchten)
+       ========================================================================= */
+    function handleCustomUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          state.isCustomUpload = true;
+          sourceBadge.textContent = 'Eigenes Foto (Browser-Modus)';
+          const maxW = 1280;
+          const scale = Math.min(1, maxW / img.width);
+          const w = Math.round(img.width * scale);
+          const h = Math.round(img.height * scale);
+
+          [state.origCanvas, state.fullDiffCanvas, canvasOrig, canvasDiff].forEach(c => {
+            c.width = w;
+            c.height = h;
+          });
+          state.origCanvas.getContext('2d').drawImage(img, 0, 0, w, h);
+          generateBrowserDifferences();
+          applyDifficultyAndCount();
+          statusText.textContent = `Eigenes Bild geladen! Finde ${state.activeRegions.length} Unterschiede.`;
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    /* Plausible lokale Änderungen für eigene Fotos (Farbton-Shift & symmetrisches Spiegeln ohne Kunst-Verzerrung) */
+    function generateBrowserDifferences() {
+      const w = state.origCanvas.width;
+      const h = state.origCanvas.height;
+      const fCtx = state.fullDiffCanvas.getContext('2d');
+      fCtx.drawImage(state.origCanvas, 0, 0);
+
+      const regions = [];
+      const minDist = Math.min(w, h) * 0.14;
+
+      for (let attempt = 0; attempt < 250 && regions.length < 12; attempt++) {
+        const r = Math.round(Math.min(w, h) * (0.045 + Math.random() * 0.035));
+        const x = Math.round(r + 30 + Math.random() * (w - 2 * r - 60));
+        const y = Math.round(r + 30 + Math.random() * (h - 2 * r - 60));
+
+        if (regions.some(reg => Math.hypot(reg.x - x, reg.y - y) < minDist)) continue;
+
+        const imgData = fCtx.getImageData(x - r, y - r, r * 2, r * 2);
+        const d = imgData.data;
+        let satSum = 0;
+        let skinPixels = 0;
+
+        for (let i = 0; i < d.length; i += 4) {
+          const R = d[i], G = d[i + 1], B = d[i + 2];
+          const max = Math.max(R, G, B), min = Math.min(R, G, B);
+          satSum += (max - min);
+          if (R > 95 && G > 40 && B > 20 && R > G && R > B && Math.abs(R - G) > 15) skinPixels++;
+        }
+
+        // Hauttöne aussparen, farbige Kleidung/Gegenstände bevorzugen
+        if (skinPixels / (d.length / 4) > 0.25) continue;
+
+        const avgSat = satSum / (d.length / 4);
+        const shift = (80 + Math.random() * 140) * (Math.random() < 0.5 ? 1 : -1);
+
+        for (let py = 0; py < r * 2; py++) {
+          for (let px = 0; px < r * 2; px++) {
+            const dist = Math.hypot(px - r, py - r);
+            if (dist > r) continue;
+            const alpha = Math.pow(1 - dist / r, 1.5);
+            const idx = (py * r * 2 + px) * 4;
+            const [hue, sat, lig] = rgbToHsl(d[idx], d[idx + 1], d[idx + 2]);
+            if (sat > 0.14) {
+              const [nr, ng, nb] = hslToRgb((hue + shift / 360 + 1) % 1, sat, lig);
+              d[idx] = d[idx] * (1 - alpha) + nr * alpha;
+              d[idx + 1] = d[idx + 1] * (1 - alpha) + ng * alpha;
+              d[idx + 2] = d[idx + 2] * (1 - alpha) + nb * alpha;
+            }
+          }
+        }
+
+        fCtx.putImageData(imgData, x - r, y - r);
+        regions.push({
+          x, y, r,
+          box: { x: x - r, y: y - r, w: r * 2, h: r * 2 },
+          prominence: avgSat * r,
+          found: false,
+          phase: Math.random() * Math.PI * 2
+        });
+      }
+
+      regions.sort((a, b) => b.prominence - a.prominence);
+      state.allRegions = regions;
+    }
+
+    function rgbToHsl(r, g, b) {
+      r /= 255; g /= 255; b /= 255;
+      const max = Math.max(r, g, b), min = Math.min(r, g, b);
+      let h = 0, s = 0, l = (max + min) / 2;
+      if (max !== min) {
+        const d = max - min;
+        s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+        if (max === r) h = ((g - b) / d + (g < b ? 6 : 0)) / 6;
+        else if (max === g) h = ((b - r) / d + 2) / 6;
+        else h = ((r - g) / d + 4) / 6;
+      }
+      return [h, s, l];
+    }
+
+    function hslToRgb(h, s, l) {
+      if (s === 0) return [l * 255, l * 255, l * 255];
+      const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+      const p = 2 * l - q;
+      const hue2rgb = (t) => {
+        if (t < 0) t += 1;
+        if (t > 1) t -= 1;
+        if (t < 1 / 6) return p + (q - p) * 6 * t;
+        if (t < 1 / 2) return q;
+        if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6;
+        return p;
+      };
+      return [hue2rgb(h + 1 / 3) * 255, hue2rgb(h) * 255, hue2rgb(h - 1 / 3) * 255];
+    }
+
+    /* =========================================================================
+       SCHWIERIGKEITSGRAD & ANZAHL ANWENDEN
+       ========================================================================= */
+    function applyDifficultyAndCount(shuffle = false) {
+      let pool = [...state.allRegions];
+
+      if (shuffle) {
+        pool.sort(() => Math.random() - 0.5);
+      } else if (state.difficulty === 1) {
+        // Leicht: die auffälligsten Änderungen zuerst
+        pool.sort((a, b) => b.prominence - a.prominence);
+      } else if (state.difficulty === 3) {
+        // Knifflig: die kleinsten/verstecktesten Änderungen zuerst
+        pool.sort((a, b) => a.prominence - b.prominence);
+      } else {
+        // Mittel: ausgewogene Mischung
+        pool.sort((a, b) => (a.x + a.y) - (b.x + b.y));
+      }
+
+      const count = Math.min(state.targetCount, pool.length);
+      state.activeRegions = pool.slice(0, count).map(r => ({ ...r, found: false }));
+      state.misses = 0;
+      state.solvedAll = false;
+      state.hintRegion = null;
+      state.startTime = Date.now();
+      updateStats();
+    }
+
+    /* =========================================================================
+       ZEICHENSCHLEIFE (Nebeneinander, Live-Wandel, Blink-Takt & Markierungen)
+       ========================================================================= */
+    function renderLoop(now) {
+      const w = canvasOrig.width;
+      const h = canvasOrig.height;
+
+      if (w > 0 && h > 0) {
+        // Linkes Canvas: immer Original
+        ctxOrig.drawImage(state.origCanvas, 0, 0);
+
+        // Rechtes / Haupt-Canvas: je nach Modus
+        if (state.mode === 'side') {
+          ctxDiff.drawImage(state.origCanvas, 0, 0);
+          state.activeRegions.forEach(reg => {
+            drawRegionBlend(ctxDiff, reg, 1.0);
+          });
+        } else if (state.mode === 'live') {
+          ctxDiff.drawImage(state.origCanvas, 0, 0);
+          const t = now * 0.0016;
+          state.activeRegions.forEach(reg => {
+            // Gefundene Fehler bleiben dauerhaft sichtbar, unentdeckte pulsieren sanft
+            const alpha = reg.found ? 1.0 : (0.5 + 0.5 * Math.sin(t + reg.phase));
+            drawRegionBlend(ctxDiff, reg, alpha);
+          });
+        } else if (state.mode === 'blink') {
+          const showDiff = Math.floor(now / 850) % 2 === 0;
+          ctxDiff.drawImage(state.origCanvas, 0, 0);
+          if (showDiff) {
+            state.activeRegions.forEach(reg => drawRegionBlend(ctxDiff, reg, 1.0));
+          }
+        }
+
+        // Gefundene Unterschiede mit klassischem Buchdruck-Kreis markieren
+        [ctxOrig, ctxDiff].forEach(ctx => {
+          state.activeRegions.forEach((reg, idx) => {
+            if (reg.found) {
+              drawFoundMarker(ctx, reg, idx + 1);
+            }
+          });
+
+          if (state.hintRegion && now < state.hintUntil) {
+            const pulse = 0.5 + 0.5 * Math.sin(now * 0.012);
+            ctx.save();
+            ctx.strokeStyle = `rgba(122, 28, 28, ${0.45 + 0.55 * pulse})`;
+            ctx.lineWidth = 4;
+            ctx.setLineDash([8, 6]);
+            ctx.beginPath();
+            ctx.arc(state.hintRegion.x, state.hintRegion.y, Math.max(regRadius(state.hintRegion), 44), 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+          }
+        });
+      }
+
+      requestAnimationFrame(renderLoop);
+    }
+
+    function drawRegionBlend(ctx, reg, alpha) {
+      if (alpha <= 0.01) return;
+      const { x, y, w, h } = reg.box;
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.drawImage(state.fullDiffCanvas, x, y, w, h, x, y, w, h);
+      ctx.restore();
+    }
+
+    function regRadius(reg) {
+      const scale = canvasDiff.width / 1000;
+      return Math.max(reg.r, state.hitRadius * scale);
+    }
+
+    function drawFoundMarker(ctx, reg, num) {
+      const r = regRadius(reg);
+      ctx.save();
+      ctx.strokeStyle = '#7a1c1c';
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.arc(reg.x, reg.y, r, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#f7f3e8';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(reg.x, reg.y, r + 3, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Nummernschildchen (eckig im Vintage-Stil)
+      ctx.fillStyle = '#7a1c1c';
+      ctx.fillRect(reg.x + r * 0.55, reg.y - r * 0.85, 22, 18);
+      ctx.fillStyle = '#f7f3e8';
+      ctx.font = 'bold 12px "Libre Baskerville", Georgia, serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(String(num), reg.x + r * 0.55 + 11, reg.y - r * 0.85 + 9);
+      ctx.restore();
+    }
+
+    /* =========================================================================
+       KLICK-ERKENNUNG & SPIEL-LOGIK
+       ========================================================================= */
+    function handleCanvasClick(e, targetCanvas) {
+      if (state.solvedAll || state.activeRegions.length === 0) return;
+
+      const rect = targetCanvas.getBoundingClientRect();
+      const clickX = ((e.clientX - rect.left) / rect.width) * targetCanvas.width;
+      const clickY = ((e.clientY - rect.top) / rect.height) * targetCanvas.height;
+
+      let hit = null;
+      let bestDist = Infinity;
+
+      state.activeRegions.forEach(reg => {
+        if (reg.found) return;
+        const dist = Math.hypot(reg.x - clickX, reg.y - clickY);
+        if (dist <= regRadius(reg) && dist < bestDist) {
+          bestDist = dist;
+          hit = reg;
+        }
+      });
+
+      if (hit) {
+        hit.found = true;
+        state.hintRegion = null;
+        playSuccessTone();
+        updateStats();
+
+        const remaining = state.activeRegions.filter(r => !r.found).length;
+        if (remaining === 0) {
+          state.solvedAll = true;
+          statusText.textContent = 'Grossartig! Alle Unterschiede wurden erfolgreich entdeckt!';
+        } else {
+          statusText.textContent = `Treffer! Noch ${remaining} Unterschied${remaining === 1 ? '' : 'e'} versteckt.`;
+        }
+      } else {
+        state.misses++;
+        playMissTone();
+        updateStats();
+        statusText.textContent = 'Hier ist alles identisch – schau noch einmal ganz genau hin.';
+      }
+    }
+
+    function giveHint() {
+      const open = state.activeRegions.filter(r => !r.found);
+      if (open.length === 0) return;
+      state.hintRegion = open[Math.floor(Math.random() * open.length)];
+      state.hintUntil = performance.now() + 3200;
+      statusText.textContent = 'Tipp: Achte auf den gestrichelten Suchkreis!';
+    }
+
+    function revealAll() {
+      state.activeRegions.forEach(r => r.found = true);
+      state.solvedAll = true;
+      updateStats();
+      statusText.textContent = 'Alle Lösungen sind jetzt im Bild markiert.';
+    }
+
+    function updateStats() {
+      const found = state.activeRegions.filter(r => r.found).length;
+      const total = state.activeRegions.length;
+      document.getElementById('stat-found').textContent = `${found} / ${total}`;
+      document.getElementById('stat-misses').textContent = state.misses;
+    }
+
+    function updateTimer() {
+      if (state.solvedAll || state.activeRegions.length === 0) return;
+      const sec = Math.floor((Date.now() - state.startTime) / 1000);
+      const m = String(Math.floor(sec / 60)).padStart(2, '0');
+      const s = String(sec % 60).padStart(2, '0');
+      document.getElementById('stat-timer').textContent = `${m}:${s}`;
+    }
+
+    /* =========================================================================
+       MASKOTTCHEN „ERDI“ (Weissen Hintergrund freistellen + Furzgeräusch)
+       ========================================================================= */
+    function setupMascotErdi() {
+      const mascot = document.getElementById('erdi-mascot');
+      const erdiImg = document.getElementById('erdi-img');
+
+      // Weissen Hintergrund von erdi.jpeg transparent machen
+      const cleanImg = new Image();
+      cleanImg.crossOrigin = 'anonymous';
+      cleanImg.onload = () => {
+        const c = document.createElement('canvas');
+        c.width = cleanImg.width;
+        c.height = cleanImg.height;
+        const ctx = c.getContext('2d');
+        ctx.drawImage(cleanImg, 0, 0);
+        const imgData = ctx.getImageData(0, 0, c.width, c.height);
+        const d = imgData.data;
+
+        for (let i = 0; i < d.length; i += 4) {
+          const r = d[i], g = d[i + 1], b = d[i + 2];
+          if (r > 236 && g > 236 && b > 236) {
+            d[i + 3] = 0;
+          } else if (r > 218 && g > 218 && b > 218) {
+            const whiteness = (r + g + b) / 3;
+            d[i + 3] = Math.max(0, Math.round((236 - whiteness) * 14));
+          }
+        }
+        ctx.putImageData(imgData, 0, 0);
+        erdiImg.src = c.toDataURL('image/png');
+      };
+      cleanImg.src = 'erdi.jpeg';
+
+      // Klick: Erdi verzieht sich in die Ecke & macht ein Furzgeräusch!
+      mascot.addEventListener('click', () => {
+        playFartSound();
+        mascot.classList.remove('big-annoying');
+        mascot.classList.add('corner-chill');
+      });
+
+      // Taucht kurz nach dem Start und dann immer wieder mal störend in der Mitte auf
+      setTimeout(() => popUpErdi(), 3500);
+      setInterval(() => {
+        if (mascot.classList.contains('corner-chill')) {
+          popUpErdi();
+        }
+      }, 28000);
+    }
+
+    function popUpErdi() {
+      const mascot = document.getElementById('erdi-mascot');
+      const phrases = [
+        'Huhu! Ich störe kurz – klick mich weg!',
+        'Na, schon alles gefunden? Klick mich an!',
+        'Pssst! Ich verdecke hier mal kurz die Sicht!'
+      ];
+      mascot.querySelector('.erdi-bubble').textContent =
+        phrases[Math.floor(Math.random() * phrases.length)];
+      mascot.classList.remove('corner-chill');
+      mascot.classList.add('big-annoying');
+    }
+
+    /* Web-Audio-Synthesizer für das Furzgeräusch & Spieltöne (ohne externe MP3s) */
+    let audioCtx = null;
+    function getAudioCtx() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    }
+
+    function playFartSound() {
+      try {
+        const ctx = getAudioCtx();
+        const now = ctx.currentTime;
+        const duration = 0.58;
+
+        // Tiefer brummender Grundton (Sawtooth)
+        const osc = ctx.createOscillator();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(115, now);
+        osc.frequency.exponentialRampToValueAtTime(52, now + duration);
+
+        // Flatter-Modulation (LFO) für den typischen Knatter-Effekt
+        const lfo = ctx.createOscillator();
+        lfo.type = 'sine';
+        lfo.frequency.setValueAtTime(28, now);
+        lfo.frequency.linearRampToValueAtTime(14, now + duration);
+
+        const lfoGain = ctx.createGain();
+        lfoGain.gain.setValueAtTime(34, now);
+        lfo.connect(lfoGain);
+        lfoGain.connect(osc.frequency);
+
+        // Bandpass-Filter für warmen, realistischen Klang
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(360, now);
+        filter.frequency.exponentialRampToValueAtTime(140, now + duration);
+
+        const masterGain = ctx.createGain();
+        masterGain.gain.setValueAtTime(0.01, now);
+        masterGain.gain.linearRampToValueAtTime(0.45, now + 0.04);
+        masterGain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+        osc.connect(filter);
+        filter.connect(masterGain);
+        masterGain.connect(ctx.destination);
+
+        osc.start(now);
+        lfo.start(now);
+        osc.stop(now + duration);
+        lfo.stop(now + duration);
+      } catch (e) {}
+    }
+
+    function playSuccessTone() {
+      try {
+        const ctx = getAudioCtx();
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(523.25, now);
+        osc.frequency.setValueAtTime(659.25, now + 0.09);
+        gain.gain.setValueAtTime(0.18, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.28);
+      } catch (e) {}
+    }
+
+    function playMissTone() {
+      try {
+        const ctx = getAudioCtx();
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(180, now);
+        osc.frequency.linearRampToValueAtTime(135, now + 0.14);
+        gain.gain.setValueAtTime(0.12, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.15);
+      } catch (e) {}
+    }
+
+    init();
+  </script>
+</body>
+</html>
